@@ -7,7 +7,9 @@
   1. 指纹库给出 product/version -> 解析成 CPE（vendor:product，可多命名空间）
   2. 按 CPE 前缀向 NVD 拉取该产品的全部 CVE（结果带区间信息）
   3. 用本地版本比较判断我们的版本是否落在 vulnerable 区间内
-  4. 叠加 CISA KEV（在野利用）与 EPSS（利用概率）做优先级
+  4. 补漏：NVD 回填 CPE 常滞后数天，刚披露的 CVE 按 CPE 查不到；对这类漏洞用
+     keywordSearch（按描述文本）发现，再从 CIRCL 拿厂商 CNA 原始版本区间来匹配
+  5. 叠加 CISA KEV（在野利用）与 EPSS（利用概率）做优先级
 """
 from __future__ import annotations
 
@@ -16,6 +18,7 @@ import json
 import os
 import re
 import time
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Callable
 
@@ -29,6 +32,9 @@ KEV_URL = ("https://www.cisa.gov/sites/default/files/feeds/"
 EPSS_URL = "https://api.first.org/data/v1/epss"
 GHSA_URL = "https://api.github.com/advisories"          # ?cve_id=CVE-xxxx
 OSV_VULN_URL = "https://api.osv.dev/v1/vulns"          # /{CVE-xxxx}
+# 新 CVE 补漏：CIRCL 直接提供厂商 CNA 原始记录（CVE 5.x），带 version/lessThan 区间。
+# NVD 分析员回填 CPE 通常滞后数天，刚披露的漏洞靠 keywordSearch + CNA 区间抢时间。
+CIRCL_CVE_URL = "https://cve.circl.lu/api/cve"         # /CVE-xxxx
 
 SEV_RANK = {"critical": 4, "high": 3, "medium": 2, "low": 1, "unknown": 0}
 METRIC_ORDER = ("cvssMetricV40", "cvssMetricV31", "cvssMetricV30", "cvssMetricV2")
@@ -117,6 +123,67 @@ def version_in_range(ours: str, cm: dict) -> tuple[bool, str]:
         # CPE 里的 "-" 是「不适用」，不是通配；当成全版本匹配会造出一堆十年前的老 CVE
         return False, "none"
     return same_version(ours, cpe_version), "version"
+
+
+def cna_version_affected(ours: str, groups: list[list[dict]]) -> bool:
+    """用厂商 CNA 原始区间（CVE 5.x 的 affected[].versions）判断版本是否受影响。
+
+    groups 是按 CNA affected 条目（即产品线）分组的区间列表，例如 nginx 的 CVE 会
+    分成 NGINX Plus 组和 NGINX Open Source 组。必须分组判断：把所有区间拍平会让
+    Plus 的开放区间 R33->* 泄漏到开源版判定，把 1.32 误报成受影响。
+
+    单个组内的判定规则（区间形如 {start:1.31.0, end:1.31.9}）：
+      1. 高于所有修复版本中的最大值 -> 安全
+      2. 同分支已达/超过修复版本 -> 安全（如 1.30.7 是 1.30 分支的修复版）
+      3. 否则不低于任一受影响起点 -> 受影响
+    end='*'/None 是开放区间，只作起点、不当修复版本。
+    任一产品组命中即判为受影响。
+    """
+    if not ours:
+        return False
+
+    def branch(v: str) -> str:
+        return ".".join(str(v).split(".")[:2])
+
+    for ranges in groups:
+        ranges = [r for r in (ranges or []) if r.get("start")]
+        if not ranges:
+            continue
+        # 精确版本区间（end='='）：写死版本，只有 same_version 才算命中
+        exact = [r["start"] for r in ranges if r.get("end") == "="]
+        if exact and any(same_version(ours, e) for e in exact):
+            return True
+
+        fixed = [r["end"] for r in ranges
+                 if r.get("end") and r["end"] not in ("*", "-", "=")]
+        starts = [r["start"] for r in ranges if r.get("end") != "="]
+        affected = True
+        if fixed:
+            max_fixed = fixed[0]
+            for f in fixed[1:]:
+                if cmp_version(f, max_fixed) > 0:
+                    max_fixed = f
+            if cmp_version(ours, max_fixed) >= 0:
+                affected = False
+            if affected:
+                for r in ranges:
+                    end = r.get("end")
+                    if end and end not in ("*", "-") and branch(end) == branch(ours):
+                        if cmp_version(ours, end) >= 0:
+                            affected = False
+                            break
+        if affected:
+            for r in ranges:
+                if r.get("end") == "=":
+                    continue
+                s = r["start"]
+                # 开放区间若起点是非版本占位（如 "0"、"< 0.31.1"），不能拿来做
+                # 「不低于起点即命中」的全覆盖判断——那会把所有资产都算进去。
+                if r.get("end") in ("*", "", None) and not re.match(r"^\d", s):
+                    continue
+                if cmp_version(ours, s) >= 0:
+                    return True
+    return False
 
 
 # ---------- CVSS 定级 ----------
@@ -278,6 +345,46 @@ class NvdClient:
             "startIndex": start,
         })
 
+    async def cve_by_keyword(self, keyword: str, days: int) -> dict:
+        """按描述文本 + 发布日期窗口搜 CVE。
+
+        不依赖 CPE 回填，因此能发现刚披露、NVD 还没分析出 CPE 的新漏洞。
+        days 只作服务端的粗过滤，拿到结果后还会按 published 精确裁剪。
+        """
+        end = datetime.now(timezone.utc)
+        start = end - timedelta(days=days)
+        fmt = lambda d: d.strftime("%Y-%m-%dT%H:%M:%S.000")
+        return await self._get(NVD_CVE_URL, {
+            "keywordSearch": keyword,
+            "pubStartDate": fmt(start),
+            "pubEndDate": fmt(end),
+            "resultsPerPage": 2000,
+        })
+
+    async def fetch_json(self, url: str, params: dict | None = None) -> dict:
+        """通用 GET（复用 session / 代理 / 超时），给 CIRCL 等非 NVD 源用。
+
+        CIRCL 无 NVD 那样的严格限速，但同样串行走 _lock 避免并发把连接打满。
+        404 返回空 dict，让调用方按「无数据」处理而不是抛异常。
+        """
+        if self._session is None or self._session.closed:
+            self._session = aiohttp.ClientSession(
+                timeout=aiohttp.ClientTimeout(total=self.timeout)
+            )
+        headers = {"User-Agent": "AssetLens asset-inventory (read-only)"}
+        async with self._lock:
+            try:
+                async with self._session.get(
+                    url, params=params or {}, headers=headers, proxy=self.proxy
+                ) as resp:
+                    if resp.status == 200:
+                        return await resp.json(content_type=None)
+                    if resp.status == 404:
+                        return {}
+            except (aiohttp.ClientError, asyncio.TimeoutError):
+                return {}
+        return {}
+
 
 class CveIntel:
     def __init__(self, db, cfg: dict | None = None, mapping_path: Path | None = None):
@@ -299,6 +406,21 @@ class CveIntel:
             self.kev_ttl = 168.0
         self.min_severity = str(cfg.get("min_severity") or "low").lower()
         self.mapping = self._load_mapping(mapping_path)
+        # 新 CVE 补漏开关（NVD CPE 回填有滞后，用 keywordSearch + CNA 区间抢时效）
+        new_cfg = dict(cfg.get("new_cve") or {})
+        self.new_enabled = bool(new_cfg.get("enabled", True))
+        try:
+            self.new_days = max(1, min(90, int(new_cfg.get("lookback_days", 7))))
+        except (TypeError, ValueError):
+            self.new_days = 7
+        try:
+            self.new_ttl = max(0.5, float(new_cfg.get("cache_hours", 6)))
+        except (TypeError, ValueError):
+            self.new_ttl = 6.0
+        try:
+            self.cna_ttl = max(24.0, float(new_cfg.get("cna_cache_hours", 24 * 30)))
+        except (TypeError, ValueError):
+            self.cna_ttl = 24.0 * 30
 
     @staticmethod
     def _load_mapping(path: Path | None) -> dict[str, list[str]]:
@@ -403,6 +525,113 @@ class CveIntel:
         self.db.cache_put(key, "nvd-cve", slim)
         return slim
 
+    # ----- 新 CVE 补漏：keywordSearch 发现 + CNA 原始区间 -----
+
+    async def discover_keyword(self, keyword: str, existing_ids: set[str]) -> list[dict]:
+        """按描述关键词 + 发布日期窗口发现近期 CVE，返回精简后的候选。
+
+        - 只保留还没回填 CPE 的（configurations 为空）—— 有 CPE 的走主线更准
+        - 过滤掉已经在 existing_ids 里的（主线 CPE 查询已覆盖）
+        - 结果按产品名缓存，避免每轮都打 NVD
+        """
+        if not self.new_enabled or not keyword:
+            return []
+        key = f"kw:{norm_product(keyword)}:{self.new_days}"
+        cached = self.db.cache_get(key, "nvd-kw", self.new_ttl)
+        if cached is None:
+            data = await self.client.cve_by_keyword(keyword, self.new_days)
+            raw = data.get("vulnerabilities") or []
+            cached = []
+            for i in raw:
+                cve = i.get("cve") or {}
+                cid = cve.get("id")
+                if not cid:
+                    continue
+                sev, score = pick_severity(cve)
+                cached.append({
+                    "id": cid,
+                    "published": (cve.get("published") or "")[:10],
+                    "has_cpe": bool(cve.get("configurations")),
+                    "severity": sev,
+                    "cvss": score,
+                    "summary": _summary(cve)[:600],
+                })
+            self.db.cache_put(key, "nvd-kw", cached)
+        fresh: list[dict] = []
+        for c in cached:
+            if c["id"] in existing_ids or c.get("has_cpe"):
+                continue
+            fresh.append(c)
+        return fresh
+
+    async def cna_ranges(self, cve_id: str, product: str = "") -> list[list[dict]]:
+        """从 CIRCL 拉厂商 CNA 原始记录，按 affected 条目（产品线）分组提取区间。
+
+        返回 [[{start, end}, ...], ...]，每组是一条产品线的区间；end='*' 表示无上限。
+        按产品名过滤 affected 条目：keywordSearch 是按描述文本搜的，可能命中「描述里
+        提到本产品、但实际受影响的是别的产品」的 CVE，用 CNA 的 product/vendor 名
+        做整词相关性校验，避免张冠李戴。校验不出时保守返回全部组，交给版本比较把关。
+        CIRCL 不可用返回空列表——补漏失败不影响主线。
+        """
+        key = f"cna:{cve_id}"
+        cached = self.db.cache_get(key, "cna", self.cna_ttl)
+        if cached is None:
+            rec = await self.client.fetch_json(f"{CIRCL_CVE_URL}/{cve_id}")
+            cna = ((rec.get("containers") or {}).get("cna") or {})
+            groups: list[list[dict]] = []
+            for affected in cna.get("affected") or []:
+                group: list[dict] = []
+                versions = affected.get("versions") or []
+                for ver in versions:
+                    status = str(ver.get("status") or "")
+                    if status not in ("affected", ""):
+                        continue
+                    start = ver.get("version")
+                    end = ver.get("lessThan")
+                    if not start:
+                        continue
+                    start = str(start)
+                    end = str(end) if end else ""
+                    # 单个 version 无 lessThan：CNA 常见「写死版本」编码。
+                    # 若只有一条且形如 "0"/"< x.y" 这种占位，不能当成开放区间，
+                    # 否则 0->* 会把所有资产都圈进来（Vvveb/Linksys 误报的根源）。
+                    if not end:
+                        if len(versions) == 1 and not any(
+                            ch.isdigit() for ch in start
+                        ):
+                            continue
+                        end = "="  # 精确版本标记，下面按 same_version 处理
+                    group.append({"start": start, "end": end})
+                # 兼容 CVE 5.x 的 ranges 写法（versionType 区间）
+                for rng in affected.get("ranges") or []:
+                    start = rng.get("start"); end = rng.get("end")
+                    if start:
+                        group.append({"start": str(start),
+                                      "end": str(end) if end else "*"})
+                if group:
+                    groups.append({"_name": str(affected.get("product") or ""),
+                                   "vendor": str(affected.get("vendor") or ""),
+                                   "ranges": group})
+            cached = groups
+            self.db.cache_put(key, "cna", cached)
+
+        groups = cached or []
+        if product:
+            # 关键：按产品名/厂商整词匹配 affected 条目。keywordSearch 是描述文本搜索，
+            # 会命中「描述里提到 nginx、实际受影响的是 Vvveb/Linksys」的 CVE——
+            # 这类 CVE 的 affected 产品名不含我们的产品 token，必须整条跳过，
+            # 绝不能 fallback 到全部组（那正是误报根源）。
+            prod_norm = norm_product(product)
+            prod_tokens = set(prod_norm.split("_"))
+            relevant: list[list[dict]] = []
+            for g in groups:
+                name_tokens = set(norm_product(g.get("_name", "")).split("_"))
+                vendor_tokens = set(norm_product(g.get("vendor", "")).split("_"))
+                if prod_tokens & (name_tokens | vendor_tokens):
+                    relevant.append(g["ranges"])
+            return relevant  # 无相关组 -> 空列表 -> 该 CVE 被跳过
+        return [g["ranges"] for g in groups]
+
     # ----- 匹配 -----
 
     def match_service(self, service: dict, vulns: list[dict], variants: list[str],
@@ -444,6 +673,53 @@ class CveIntel:
                 "confidence": confidence,
                 "match_type": match_type,
                 "exploit_ref": vuln.get("exploit_ref", ""),
+            })
+        return out
+
+    def match_service_new(self, service: dict, candidates: list[dict],
+                          ranges_by_id: dict[str, list[list[dict]]]) -> list[dict]:
+        """用 CNA 原始区间匹配新 CVE，产出与 match_service 同结构的 finding。
+
+        candidates 是 discover_keyword 的结果，ranges_by_id 是对应 CNA 区间。
+        严重度门限、来源标记都在这里统一处理。
+        """
+        ours = (service.get("version") or "").strip()
+        if not ours:
+            return []
+        out: list[dict] = []
+        for c in candidates:
+            cid = c["id"]
+            groups = ranges_by_id.get(cid) or []
+            if not groups:
+                continue
+            # 找出实际命中的产品组，展示时只显示该组区间（不混入别的产品线）
+            hit_group: list[dict] = []
+            for g in groups:
+                if cna_version_affected(ours, [g]):
+                    hit_group = g
+                    break
+            if not hit_group:
+                continue
+            sev = c.get("severity") or "unknown"
+            if self.min_severity in SEV_RANK and sev in SEV_RANK:
+                if SEV_RANK[sev] < SEV_RANK[self.min_severity] or SEV_RANK[sev] == 0:
+                    continue
+            out.append({
+                "service_id": service.get("id"),
+                "ip": service.get("ip"),
+                "port": service.get("port"),
+                "product": service.get("product"),
+                "version": ours,
+                "cve_id": cid,
+                "severity": sev,
+                "cvss": c.get("cvss"),
+                "summary": c.get("summary", ""),
+                "published": c.get("published", ""),
+                "matched_cpe": "cna:" + ";".join(
+                    f"{r['start']}-{r['end']}" for r in hit_group[:4])[:180],
+                "confidence": "cna",
+                "match_type": "range",
+                "exploit_ref": "",
             })
         return out
 
@@ -707,6 +983,7 @@ async def refresh(db, cfg: dict | None = None, mapping_path: Path | None = None,
     skipped: list[str] = []
     failed: list[str] = []
     used_variants: dict[str, list[str]] = {}
+    new_hits = 0
     total = len(groups)
 
     try:
@@ -726,9 +1003,28 @@ async def refresh(db, cfg: dict | None = None, mapping_path: Path | None = None,
                     vulns.extend(await intel.fetch_vulns(variant))
                 # 多个命名空间会返回重复 CVE，按 id 去重
                 uniq = {v["id"]: v for v in vulns}
+                vuln_list = list(uniq.values())
                 for svc in items:
-                    findings.extend(intel.match_service(svc, list(uniq.values()),
+                    findings.extend(intel.match_service(svc, vuln_list,
                                                         variants, confidence))
+
+                # 新 CVE 补漏：NVD 还没回填 CPE 的近期漏洞，走 keywordSearch + CNA 区间
+                if intel.new_enabled:
+                    try:
+                        candidates = await intel.discover_keyword(
+                            product, set(uniq.keys()))
+                        if candidates:
+                            ranges_by_id: dict[str, list[list[dict]]] = {}
+                            for c in candidates:
+                                ranges_by_id[c["id"]] = await intel.cna_ranges(
+                                    c["id"], product)
+                            before = len(findings)
+                            for svc in items:
+                                findings.extend(intel.match_service_new(
+                                    svc, candidates, ranges_by_id))
+                            new_hits += len(findings) - before
+                    except Exception as exc:
+                        failed.append(f"{product} 新CVE补漏: {exc}")
             except Exception as exc:
                 failed.append(f"{product}: {exc}")
 
@@ -775,6 +1071,7 @@ async def refresh(db, cfg: dict | None = None, mapping_path: Path | None = None,
             "skipped": skipped,
             "failed": failed,
             "kev": kev_hits,
+            "new_cve_hits": new_hits,
             "nvd_requests": intel.client.requests,
             "enrichment": enrich_stats,
             **summary,

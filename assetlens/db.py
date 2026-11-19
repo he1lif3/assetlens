@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import re
 import sqlite3
 import threading
 from contextlib import contextmanager
@@ -32,6 +33,65 @@ def _is_web(port: Any, service: Any) -> bool:
     return int(port) in WEB_PORT_HINT or "http" in str(service or "").lower()
 
 
+# ---------- 版本号语义比较 ----------
+# 不能按字符串比："1.9" 字符串上 > "1.31"，但语义上 1.9 < 1.31。
+_PRE_RELEASE_RANK = {"dev": 0, "alpha": 1, "a": 1, "beta": 2, "b": 2,
+                     "rc": 3, "c": 3, "pre": 4, "preview": 4}
+
+
+def parse_version(value: Any) -> tuple[tuple[int, ...], int, int] | None:
+    """把版本串解析为 (主版本数字段, 预发布序, 预发布号)，无法解析返回 None。
+
+    - 前导 v/V 去掉；数字段补齐尾部的 0 由比较阶段处理
+    - 预发布标记 dev<alpha<beta<rc<pre，无标记视为正式发布（序=5，最大）
+    - 分隔点/连字符后的第一段字母若为已知预发布标记，则其后数字算预发布号
+      （如 1.2.3-rc1 → 主版本(1,2,3)、序 rc、预发布号 1）
+    - 发行版后缀（1.2.3-ubuntu、1.2.3+deb11）里的未知字母忽略，不并入主版本
+    """
+    s = str(value or "").strip().lower()
+    if not s:
+        return None
+    if s.startswith("v"):
+        s = s[1:]
+    # 以预发布标记切分：标记前是主版本，标记后的数字是预发布号
+    pre_rank, pre_num = 5, 0
+    core = s
+    m = re.search(r"[.\-_]?(dev|alpha|beta|rc|pre|preview)([.\-_]?\d+)?(?:[.\-_]|$)", s)
+    if not m:
+        m = re.search(r"[.\-_]?([abc])(\d+)?(?:[.\-_]|$)", s)  # a/b/c 简写
+    if m:
+        pre_rank = _PRE_RELEASE_RANK.get(m.group(1), 5)
+        if m.group(2):
+            d = re.search(r"\d+", m.group(2))
+            if d:
+                pre_num = int(d.group())
+        core = s[:m.start()]
+    # 主版本段：core 里所有独立数字块（处理 003.008 这种前导零写法）
+    nums = tuple(int(x) for x in re.findall(r"\d+", core))
+    if not nums:
+        return None
+    return (nums, pre_rank, pre_num)
+
+
+def version_cmp(a: Any, b: Any) -> int | None:
+    """语义比较版本 a 与 b：a<b 返回 -1，相等 0，a>b 返回 1；任一无法解析返回 None。"""
+    pa, pb = parse_version(a), parse_version(b)
+    if pa is None or pb is None:
+        return None
+    na, ra, sa = pa
+    nb, rb, sb = pb
+    n = max(len(na), len(nb))
+    na = na + (0,) * (n - len(na))
+    nb = nb + (0,) * (n - len(nb))
+    if na != nb:
+        return -1 if na < nb else 1
+    if ra != rb:
+        return -1 if ra < rb else 1
+    if sa != sb:
+        return -1 if sa < sb else 1
+    return 0
+
+
 class Database:
     def __init__(self, path: str | Path):
         self.path = Path(path)
@@ -45,6 +105,8 @@ class Database:
         conn.row_factory = sqlite3.Row
         conn.execute("PRAGMA journal_mode=WAL")
         conn.execute("PRAGMA foreign_keys=ON")
+        # 语义化版本比较注入 SQL 层；无法解析的版本比较返回 NULL（不满足任何条件）
+        conn.create_function("vercmp", 2, version_cmp, deterministic=True)
         try:
             yield conn
             conn.commit()
@@ -877,10 +939,20 @@ class Database:
         d["tls_days_left"] = days_left(d["tls_detail"])
         return d
 
-    def query_assets(self, q: str = "", port: int | None = None,
-                     service: str = "", product: str = "",
-                     category: str = "", state: str = "online",
-                     limit: int = 100, offset: int = 0) -> tuple[list[dict], int]:
+    # CVE 风险聚合：清单里直接看得到「这个服务有 3 个高危」，不用翻到漏洞页
+    _RISK_JOIN = """
+        LEFT JOIN (
+            SELECT service_id, COUNT(*) AS cve_count, MAX(cvss) AS cve_max,
+                   SUM(kev) AS cve_kev
+            FROM cve_findings WHERE match_type!='all' GROUP BY service_id
+        ) cf ON cf.service_id = s.id
+    """
+
+    @staticmethod
+    def _asset_where(q: str = "", port: int | None = None, service: str = "",
+                     product: str = "", category: str = "", state: str = "online",
+                     ver_op: str = "", ver_ver: str = "") -> tuple[str, list]:
+        """服务级筛选条件，供明细视图与 IP 聚合视图共用，保证两种视图筛选行为一致。"""
         where, args = [], []
         if q:
             like = f"%{q}%"
@@ -898,6 +970,12 @@ class Database:
         if product:
             where.append("s.product LIKE ?")
             args.append(f"%{product}%")
+        # 版本比较：vercmp(资产版本, 目标版本) op 0。op 由 API 层白名单校验后传入
+        if ver_op and ver_ver:
+            sql_op = {"lt": "<", "le": "<=", "eq": "=", "ge": ">=", "gt": ">"}.get(ver_op)
+            if sql_op:
+                where.append(f"vercmp(s.version, ?) {sql_op} 0")
+                args.append(ver_ver)
         if category:
             where.append("s.fingerprints LIKE ?")
             args.append(f'%"category": "{category}"%')
@@ -905,16 +983,14 @@ class Database:
             where.append("s.state!='offline'")
         elif state == "offline":
             where.append("s.state='offline'")
+        return ("WHERE " + " AND ".join(where) if where else ""), args
 
-        clause = "WHERE " + " AND ".join(where) if where else ""
-        # CVE 风险聚合：清单里直接看得到「这个服务有 3 个高危」，不用翻到漏洞页
-        risk_join = """
-            LEFT JOIN (
-                SELECT service_id, COUNT(*) AS cve_count, MAX(cvss) AS cve_max,
-                       SUM(kev) AS cve_kev
-                FROM cve_findings WHERE match_type!='all' GROUP BY service_id
-            ) cf ON cf.service_id = s.id
-        """
+    def query_assets(self, q: str = "", port: int | None = None,
+                     service: str = "", product: str = "",
+                     category: str = "", state: str = "online",
+                     ver_op: str = "", ver_ver: str = "",
+                     limit: int = 100, offset: int = 0) -> tuple[list[dict], int]:
+        clause, args = self._asset_where(q, port, service, product, category, state, ver_op, ver_ver)
         with self._conn() as c:
             total = c.execute(
                 f"SELECT COUNT(*) AS n FROM services s LEFT JOIN hosts h ON h.id=s.host_id {clause}",
@@ -927,12 +1003,76 @@ class Database:
                            COALESCE(cf.cve_kev,0)   AS cve_kev
                     FROM services s
                     LEFT JOIN hosts h ON h.id=s.host_id
-                    {risk_join}
+                    {self._RISK_JOIN}
                     {clause}
                     ORDER BY s.ip, s.port LIMIT ? OFFSET ?""",
                 (*args, limit, offset),
             ).fetchall()
         return [self._service_dict(r) for r in rows], int(total)
+
+    def query_assets_grouped(self, q: str = "", port: int | None = None,
+                             service: str = "", product: str = "",
+                             category: str = "", state: str = "online",
+                             ver_op: str = "", ver_ver: str = "",
+                             limit: int = 100, offset: int = 0) -> tuple[list[dict], int]:
+        """按 IP 聚合：先按服务级条件筛选，再把同一 IP 的服务归到一行，分页按 IP 数计。
+
+        每个分组含 host 信息、端口数、风险汇总，以及命中的服务明细（按端口排序）。
+        版本筛选命中高亮由前端依据 ver_op/ver_ver 自行判断。
+        """
+        clause, args = self._asset_where(q, port, service, product, category, state, ver_op, ver_ver)
+        with self._conn() as c:
+            rows = c.execute(
+                f"""SELECT s.*, h.hostname, h.os, h.mac,
+                           COALESCE(cf.cve_count,0) AS cve_count,
+                           COALESCE(cf.cve_max,0)   AS cve_max,
+                           COALESCE(cf.cve_kev,0)   AS cve_kev
+                    FROM services s
+                    LEFT JOIN hosts h ON h.id=s.host_id
+                    {self._RISK_JOIN}
+                    {clause}
+                    ORDER BY s.ip, s.port""",
+                args,
+            ).fetchall()
+
+        groups: dict[str, dict] = {}
+        for r in rows:
+            ip = r["ip"]
+            g = groups.get(ip)
+            if g is None:
+                g = {
+                    "ip": ip, "hostname": r["hostname"], "os": r["os"], "mac": r["mac"],
+                    "state": "online", "ports": [], "services": [],
+                    "cve_count": 0, "cve_max": 0.0, "cve_kev": 0, "last_seen": "",
+                    "first_seen": "",
+                }
+                groups[ip] = g
+            svc = self._service_dict(r)
+            g["services"].append(svc)
+            g["ports"].append(svc["port"])
+            g["cve_count"] += int(svc.get("cve_count") or 0)
+            g["cve_max"] = max(g["cve_max"], float(svc.get("cve_max") or 0))
+            g["cve_kev"] += int(svc.get("cve_kev") or 0)
+            if r["state"] == "offline":
+                g["state"] = "offline"
+            for k in ("last_seen", "first_seen"):
+                v = svc.get(k) or ""
+                if k == "last_seen":
+                    if v > g[k]: g[k] = v
+                elif not g[k] or v < g[k]:
+                    g[k] = v
+
+        # IP 按数值排序（10.0.0.10 排在 .9 之后，而非字符串序）
+        def ip_key(ip: str):
+            import ipaddress
+            try:
+                return (0, int(ipaddress.ip_address(ip)))
+            except ValueError:
+                return (1, ip)
+
+        ordered = sorted(groups.values(), key=lambda g: ip_key(g["ip"]))
+        total = len(ordered)
+        return ordered[offset:offset + limit], total
 
     def all_assets(self, state: str = "all") -> list[dict]:
         where = "WHERE s.state!='offline'" if state == "online" else ""

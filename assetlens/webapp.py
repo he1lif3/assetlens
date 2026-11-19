@@ -592,10 +592,8 @@ async def stats():
     return DB.stats()
 
 
-@app.get("/api/assets")
-async def assets(q: str = "", port: str | None = None, service: str = "",
-                 product: str = "", category: str = "", state: str = "online",
-                 limit: int = 200, offset: int = 0):
+def _asset_query_args(port, state, ver_op, ver_ver) -> int | None:
+    """资产类接口的公共参数校验，返回规范化后的 port。"""
     # 前端空筛选会传 port=""，用 str 接收再转换，避免 FastAPI 直接 422 让整张清单加载失败
     port_num = None
     if port not in (None, ""):
@@ -605,10 +603,40 @@ async def assets(q: str = "", port: str | None = None, service: str = "",
             raise HTTPException(400, "端口必须是数字")
     if state not in ("online", "offline", "all"):
         raise HTTPException(400, "state 只能是 online/offline/all")
+    # 版本比较运算符白名单：只在合法时生效，避免拼进 SQL
+    if ver_op and ver_op not in ("lt", "le", "eq", "ge", "gt"):
+        raise HTTPException(400, "版本比较符只能是 lt/le/eq/ge/gt")
+    if bool(ver_op) != bool(ver_ver):
+        raise HTTPException(400, "版本比较需要同时提供比较符和版本号")
+    return port_num
+
+
+@app.get("/api/assets")
+async def assets(q: str = "", port: str | None = None, service: str = "",
+                 product: str = "", category: str = "", state: str = "online",
+                 ver_op: str = "", ver_ver: str = "",
+                 limit: int = 200, offset: int = 0):
+    port_num = _asset_query_args(port, state, ver_op, ver_ver)
     rows, total = DB.query_assets(q=q, port=port_num, service=service, product=product,
-                                  category=category, state=state, limit=limit, offset=offset)
+                                  category=category, state=state, ver_op=ver_op, ver_ver=ver_ver,
+                                  limit=limit, offset=offset)
     PICONS.decorate(rows)
     return {"total": total, "rows": rows}
+
+
+@app.get("/api/assets/grouped")
+async def assets_grouped(q: str = "", port: str | None = None, service: str = "",
+                         product: str = "", category: str = "", state: str = "online",
+                         ver_op: str = "", ver_ver: str = "",
+                         limit: int = 200, offset: int = 0):
+    """同一 IP 合并为一行的资产视图；分页按 IP 数，筛选语义与明细视图一致。"""
+    port_num = _asset_query_args(port, state, ver_op, ver_ver)
+    groups, total = DB.query_assets_grouped(
+        q=q, port=port_num, service=service, product=product, category=category,
+        state=state, ver_op=ver_op, ver_ver=ver_ver, limit=limit, offset=offset)
+    for g in groups:
+        PICONS.decorate(g["services"])
+    return {"total": total, "rows": groups}
 
 
 ICON_MEDIA = {"ico": "image/x-icon", "png": "image/png", "gif": "image/gif",
@@ -872,6 +900,10 @@ async def cve_meta():
             "osv": bool((enrich.get("osv") or {}).get("enabled", True)),
             "max_cves": enrich.get("max_cves", 100),
             "coverage": DB.enrichment_meta(),
+        },
+        "new_cve": {
+            "enabled": bool((cfg.get("new_cve") or {}).get("enabled", True)),
+            "lookback_days": (cfg.get("new_cve") or {}).get("lookback_days", 7),
         },
     }
 

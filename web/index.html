@@ -4,11 +4,24 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>AssetLens - 内网资产梳理</title>
+  <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+  <link rel="alternate icon" href="/static/favicon.ico">
   <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
   <div id="authOverlay" class="overlay" hidden>
     <div class="auth-box">
+      <svg class="auth-logo" viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="12" cy="12" r="10" fill="none" stroke="#58a6ff" stroke-width="1.1" opacity=".35"/>
+        <circle cx="12" cy="12" r="6.5" fill="none" stroke="#58a6ff" stroke-width="1.1" opacity=".55"/>
+        <circle cx="12" cy="12" r="3" fill="none" stroke="#58a6ff" stroke-width="1.1" opacity=".8"/>
+        <path d="M12 12 L12 2 A10 10 0 0 1 19 5 Z" fill="#58a6ff" opacity=".18"/>
+        <path d="M12 12 L19 5" stroke="#58a6ff" stroke-width="1.1" fill="none"/>
+        <circle cx="19" cy="5" r="1.5" fill="#3fb950"/>
+        <circle cx="5" cy="17" r="1.5" fill="#3fb950"/>
+        <circle cx="14" cy="18" r="1.5" fill="#3fb950"/>
+        <circle cx="12" cy="12" r="1.5" fill="#58a6ff"/>
+      </svg>
       <h2>AssetLens</h2>
       <p id="authHint">请登录</p>
       <form id="authForm" autocomplete="on">
@@ -25,9 +38,15 @@
     <aside class="sidebar">
       <div class="brand">
         <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
-          <path d="M12 2L4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3z" fill="#58a6ff" opacity=".18" stroke="#58a6ff" stroke-width="1.5"/>
-          <circle cx="12" cy="11" r="3" fill="none" stroke="#58a6ff" stroke-width="1.5"/>
-          <path d="M12 8V5M12 14v3M9 11H6M15 11h3" stroke="#58a6ff" stroke-width="1.5"/>
+          <circle cx="12" cy="12" r="10" fill="none" stroke="#58a6ff" stroke-width="1.3" opacity=".35"/>
+          <circle cx="12" cy="12" r="6.5" fill="none" stroke="#58a6ff" stroke-width="1.3" opacity=".55"/>
+          <circle cx="12" cy="12" r="3" fill="none" stroke="#58a6ff" stroke-width="1.3" opacity=".8"/>
+          <path d="M12 12 L12 2 A10 10 0 0 1 19 5 Z" fill="#58a6ff" opacity=".18"/>
+          <path d="M12 12 L19 5" stroke="#58a6ff" stroke-width="1.3" fill="none"/>
+          <circle cx="19" cy="5" r="1.5" fill="#3fb950"/>
+          <circle cx="5" cy="17" r="1.5" fill="#3fb950"/>
+          <circle cx="14" cy="18" r="1.5" fill="#3fb950"/>
+          <circle cx="12" cy="12" r="1.5" fill="#58a6ff"/>
         </svg>
         <span>AssetLens</span>
         <span class="ver" id="appVersion"></span>
@@ -152,6 +171,10 @@
             <div class="page-sub muted small" id="assetCount"></div>
           </div>
           <div class="page-actions">
+            <div class="view-switch" id="assetViewSwitch">
+              <button class="vs-btn on" data-view="grouped">按 IP 合并</button>
+              <button class="vs-btn" data-view="flat">按服务明细</button>
+            </div>
             <button class="btn ghost" id="exportCsv">导出 CSV</button>
             <button class="btn ghost" id="exportJson">导出 JSON</button>
           </div>
@@ -169,9 +192,24 @@
             </select>
             <button class="btn ghost" id="resetFilter">重置</button>
           </div>
+          <div class="toolbar" id="verToolbar">
+            <span class="muted small" style="white-space:nowrap;align-self:center">组件版本筛选</span>
+            <input id="verProduct" class="search" style="flex:0 1 200px" placeholder="组件名，如 nginx / OpenSSH">
+            <select id="verOp" style="width:110px">
+              <option value="">比较符</option>
+              <option value="le">≤ 小于等于</option>
+              <option value="lt">&lt; 小于</option>
+              <option value="eq">= 等于</option>
+              <option value="ge">≥ 大于等于</option>
+              <option value="gt">&gt; 大于</option>
+            </select>
+            <input id="verVer" class="search" style="flex:0 1 160px" placeholder="版本号，如 1.31">
+            <span class="muted small" id="verHint" style="align-self:center">按数字段比较，可只填组件名看全部版本</span>
+            <button class="btn ghost" id="verClear">清除版本条件</button>
+          </div>
           <div class="table-wrap">
             <table>
-              <thead>
+              <thead id="assetHead">
                 <tr>
                   <th style="width:150px">IP 地址</th>
                   <th style="width:74px">端口</th>

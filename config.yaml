@@ -54,6 +54,17 @@ cve:
   kev_cache_days: 7
   # 低于该等级的结论不入库：critical|high|medium|low
   min_severity: "low"
+  # 新 CVE 补漏：NVD 分析员回填 CPE 常滞后数天，刚披露的高危漏洞按 CPE 查不到。
+  # 这条通道用 NVD keywordSearch（按描述文本搜，不依赖 CPE）+ CIRCL 的厂商 CNA 原始
+  # 版本区间抢时效，只补「NVD 还没回填 CPE」的漏洞；补漏失败不影响主线结论。
+  new_cve:
+    enabled: true
+    # 只补最近 N 天发布的 CVE（默认 1 周；NVD 通常几天内就回填 CPE，窗口不必太大）
+    lookback_days: 7
+    # keywordSearch 结果缓存（小时），避免每轮都打 NVD
+    cache_hours: 6
+    # CNA 原始区间缓存（小时），历史漏洞区间基本不变，默认 30 天
+    cna_cache_hours: 720
   # 出网代理，例如 http://192.168.1.1:7890；留空则读取 HTTPS_PROXY 环境变量
   proxy: ""
   timeout: 60

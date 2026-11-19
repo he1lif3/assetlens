@@ -2,6 +2,7 @@
 const $ = (id) => document.getElementById(id);
 const state = {
   rows: [], total: 0, page: 1, pageSize: 50,
+  assetView: 'grouped', expandedGroups: new Set(),
   facets: { ports: [], services: [], products: [] },
   meta: null, pollTimer: null,
   profiles: [], maxProbes: 2000000, estimate: null, estimateTimer: null,
@@ -237,53 +238,176 @@ async function loadAssets() {
   const service = $('filterService').value;
   const product = $('filterProduct').value;
   const st = $('filterState').value;
+  // 版本筛选：组件名与版本号都填才做比较；只填组件名时退化为按产品名过滤
+  const verProduct = ($('verProduct')?.value || '').trim();
+  const verOp = $('verOp')?.value || '';
+  const verVer = ($('verVer')?.value || '').trim();
   // 空筛选不要拼进 URL：后端 port 是数值，port= 会触发 422 让整张清单加载失败
   if (q) params.set('q', q);
   if (port) params.set('port', port);
   if (service) params.set('service', service);
   if (product) params.set('product', product);
+  if (verProduct && verVer) {
+    params.set('product', verProduct);
+    params.set('ver_op', verOp || 'le');
+    params.set('ver_ver', verVer);
+  } else if (verProduct && !product) {
+    params.set('product', verProduct);
+  }
   if (st && st !== 'online') params.set('state', st);
   params.set('limit', state.pageSize);
   params.set('offset', (state.page - 1) * state.pageSize);
+  const grouped = state.assetView === 'grouped';
+  const endpoint = grouped ? '/api/assets/grouped' : '/api/assets';
+  // 版本筛选命中判定：用于合并视图里高亮命中的端口 chip
+  const hitVer = (verProduct && verVer) ? { product: verProduct.toLowerCase(), op: verOp || 'le', ver: verVer } : null;
   try {
-    const data = await api('/api/assets?' + params.toString());
+    const data = await api(endpoint + '?' + params.toString());
     state.rows = data.rows;
     state.total = data.total;
-    $('assetCount').textContent = `共 ${data.total} 条`;
+    const unit = grouped ? '台主机' : '条';
+    $('assetCount').textContent = `共 ${data.total} ${unit}`;
     const pages = Math.max(1, Math.ceil(data.total / state.pageSize));
     $('pageInfo').textContent = `第 ${state.page} / ${pages} 页`;
+    $('assetHead').innerHTML = grouped
+      ? '<tr><th style="width:170px">IP 地址</th><th>端口 / 服务 / 版本</th><th style="width:110px">风险</th><th style="width:126px">最近发现</th></tr>'
+      : '<tr><th style="width:150px">IP 地址</th><th style="width:74px">端口</th><th style="width:110px">服务</th><th style="width:150px">产品 / 版本</th><th>标题 / 指纹</th><th style="width:120px">风险</th><th style="width:126px">最近发现</th></tr>';
 
-    $('assetRows').innerHTML = state.rows.length ? state.rows.map((r, i) => {
-      const offline = r.state === 'offline';
-      const risk = (r.cve_count && r.cve_count > 0)
-        ? `<span class="n sev ${sevOfScore(r.cve_max)}">${r.cve_count}</span>`
-          + (r.cve_kev ? ' <span class="kev-chip">KEV</span>' : '')
-        : '<span class="muted">-</span>';
-      const icon = svcIconHtml(r);
-      return `
-    <tr data-index="${i}" class="${offline ? 'row-offline' : ''}">
-      <td class="ip-cell">${esc(r.ip)}${r.hostname ? `<div class="muted small">${esc(r.hostname)}</div>` : ''}
-        ${offline ? '<div><span class="badge offline">离线</span></div>' : ''}</td>
-      <td class="port-cell">${r.port}</td>
-      <td>${esc(r.service || '-')}${tlsFlagHtml(r)}</td>
-      <td>${r.product
-          ? `<div class="prod-cell">${icon}<div><strong>${esc(r.product)}</strong>${r.version ? `<div class="muted small">${esc(r.version)}</div>` : ''}</div></div>`
-          : '<span class="muted">-</span>'}</td>
-      <td class="title-cell">
-        ${r.title ? `<span class="t">${esc(r.title)}</span>` : ''}
-        ${(r.fingerprints || []).map((f, j) => tagChip(f, j)).join('') || bannerHint(r)}
-      </td>
-      <td class="risk-cell">${risk}</td>
-      <td class="muted small">${esc((r.last_seen || '').replace('T', ' ').slice(0, 19))}</td>
-    </tr>`;
-    }).join('') : '<tr><td colspan="7" class="empty">没有匹配的资产，先发起一次扫描吧</td></tr>';
-
-    $('assetRows').querySelectorAll('tr[data-index]').forEach(tr => {
-      tr.onclick = () => showDetail(state.rows[Number(tr.dataset.index)]);
-    });
+    if (grouped) {
+      $('assetRows').innerHTML = data.rows.length
+        ? data.rows.map((g, i) => renderGroupRow(g, i, hitVer)).join('')
+        : '<tr><td colspan="4" class="empty">没有匹配的资产，先发起一次扫描吧</td></tr>';
+      bindGroupRows(data.rows);
+    } else {
+      $('assetRows').innerHTML = state.rows.length ? state.rows.map((r, i) => {
+        const offline = r.state === 'offline';
+        const risk = riskCell(r);
+        const icon = svcIconHtml(r);
+        return `
+      <tr data-index="${i}" class="${offline ? 'row-offline' : ''}">
+        <td class="ip-cell">${esc(r.ip)}${r.hostname ? `<div class="muted small">${esc(r.hostname)}</div>` : ''}
+          ${offline ? '<div><span class="badge offline">离线</span></div>' : ''}</td>
+        <td class="port-cell">${r.port}</td>
+        <td>${esc(r.service || '-')}${tlsFlagHtml(r)}</td>
+        <td>${r.product
+            ? `<div class="prod-cell">${icon}<div><strong>${esc(r.product)}</strong>${r.version ? `<div class="muted small">${esc(r.version)}</div>` : ''}</div></div>`
+            : '<span class="muted">-</span>'}</td>
+        <td class="title-cell">
+          ${r.title ? `<span class="t">${esc(r.title)}</span>` : ''}
+          ${(r.fingerprints || []).map((f, j) => tagChip(f, j)).join('') || bannerHint(r)}
+        </td>
+        <td class="risk-cell">${risk}</td>
+        <td class="muted small">${esc((r.last_seen || '').replace('T', ' ').slice(0, 19))}</td>
+      </tr>`;
+      }).join('') : '<tr><td colspan="7" class="empty">没有匹配的资产，先发起一次扫描吧</td></tr>';
+      $('assetRows').querySelectorAll('tr[data-index]').forEach(tr => {
+        tr.onclick = () => showDetail(state.rows[Number(tr.dataset.index)]);
+      });
+    }
   } catch (e) {
     $('assetCount').textContent = '加载失败：' + e.message;
   }
+}
+
+function riskCell(r) {
+  return (r.cve_count && r.cve_count > 0)
+    ? `<span class="n sev ${sevOfScore(r.cve_max)}">${r.cve_count}</span>`
+      + (r.cve_kev ? ' <span class="kev-chip">KEV</span>' : '')
+    : '<span class="muted">-</span>';
+}
+
+// 判断某个服务是否命中版本筛选（前端高亮用，逻辑与后端 vercmp 对齐）
+function svcHitVersion(r, hit) {
+  if (!hit) return false;
+  if (!(r.product || '').toLowerCase().includes(hit.product)) return false;
+  const parse = (s) => {
+    const m = String(s || '').trim().toLowerCase().replace(/^v/, '').match(/\d+/g);
+    return m ? m.map(Number) : null;
+  };
+  const a = parse(r.version), b = parse(hit.ver);
+  if (!a || !b) return false;
+  const n = Math.max(a.length, b.length);
+  for (let i = 0; i < n; i++) {
+    const x = a[i] || 0, y = b[i] || 0;
+    if (x < y) return hit.op === 'le' || hit.op === 'lt';
+    if (x > y) return hit.op === 'ge' || hit.op === 'gt';
+  }
+  return hit.op === 'le' || hit.op === 'eq' || hit.op === 'ge';
+}
+
+function portChipHtml(s, hit) {
+  const matched = svcHitVersion(s, hit);
+  const cls = 'port-chip' + (hit ? (matched ? ' hit' : ' off') : '');
+  let inner = `<span class="pc-port">${s.port}</span>`;
+  if (s.service) inner += `<span class="pc-svc">${esc(s.service)}</span>`;
+  if (s.product) inner += `<span class="pc-ver">${esc(s.product)}${s.version ? ' ' + esc(s.version) : ''}</span>`;
+  return `<span class="${cls}" data-svc="${s.id}" title="${esc([s.service, s.product, s.version].filter(Boolean).join(' / ') || '端口 ' + s.port)}">${inner}</span>`;
+}
+
+function renderGroupRow(g, i, hit) {
+  const MAX = 8;
+  const svcs = g.services || [];
+  const shown = svcs.slice(0, MAX);
+  const chips = shown.map(s => portChipHtml(s, hit)).join('');
+  const more = svcs.length > MAX
+    ? `<span class="group-more" data-more="${i}">+${svcs.length - MAX} 个</span>` : '';
+  return `
+    <tr class="group-row" data-group="${i}">
+      <td class="ip-cell"><span class="group-ip" data-group="${i}">${esc(g.ip)} ▾</span>
+        ${g.hostname ? `<div class="muted small">${esc(g.hostname)}</div>` : ''}
+        <div class="g-meta">${svcs.length} 个端口${g.state === 'offline' ? ' · 离线' : ''}</div></td>
+      <td>${chips}${more}</td>
+      <td class="risk-cell">${riskCell(g)}</td>
+      <td class="muted small">${esc((g.last_seen || '').replace('T', ' ').slice(0, 19))}</td>
+    </tr>
+    <tr class="subrow" data-sub="${i}" hidden>
+      <td colspan="4"><div class="subrow-inner"><table>
+        <thead><tr><th style="width:80px">端口</th><th style="width:130px">服务</th><th>产品 / 版本</th><th style="width:90px">风险</th><th style="width:130px">最近发现</th></tr></thead>
+        <tbody>${svcs.map(s => `
+          <tr data-svc="${s.id}">
+            <td><span class="linkport">${s.port}</span></td>
+            <td>${esc(s.service || '-')}</td>
+            <td>${s.product ? esc(s.product) + (s.version ? ' <span class="muted small">' + esc(s.version) + '</span>' : '') : '<span class="muted">-</span>'}</td>
+            <td>${riskCell(s)}</td>
+            <td class="muted small">${esc((s.last_seen || '').replace('T', ' ').slice(0, 19))}</td>
+          </tr>`).join('')}</tbody>
+      </table></div></td>
+    </tr>`;
+}
+
+function bindGroupRows(groups) {
+  // 点击端口 chip 或子行端口 → 进详情抽屉
+  $('assetRows').querySelectorAll('[data-svc]').forEach(el => {
+    el.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      const svcId = Number(el.dataset.svc);
+      let found = null;
+      for (const g of groups) {
+        found = (g.services || []).find(s => s.id === svcId);
+        if (found) break;
+      }
+      if (found) showDetail(found);
+    });
+  });
+  // 点击 IP / 展开更多 → 展开或收起子行
+  const toggle = (idx) => {
+    const sub = $('assetRows').querySelector(`tr[data-sub="${idx}"]`);
+    if (!sub) return;
+    const willShow = sub.hidden;
+    sub.hidden = !willShow;
+    if (willShow) state.expandedGroups.add(idx); else state.expandedGroups.delete(idx);
+  };
+  $('assetRows').querySelectorAll('[data-group]').forEach(el => {
+    el.addEventListener('click', (ev) => { ev.stopPropagation(); toggle(el.dataset.group); });
+  });
+  $('assetRows').querySelectorAll('[data-more]').forEach(el => {
+    el.addEventListener('click', (ev) => { ev.stopPropagation(); toggle(el.dataset.more); });
+  });
+  // 翻页后恢复之前展开的分组
+  state.expandedGroups.forEach(idx => {
+    const sub = $('assetRows').querySelector(`tr[data-sub="${idx}"]`);
+    if (sub) sub.hidden = false;
+  });
 }
 
 function tlsFlagHtml(r) {
@@ -373,7 +497,6 @@ async function showDetail(r) {
         <span class="sev ${esc(c.severity)}">${esc(c.severity)}</span>
         ${c.cvss ? `<span class="muted small">CVSS ${c.cvss}</span>` : ''}
         ${c.kev ? '<span class="kev-chip">在野利用</span>' : ''}
-        ${c.match_type === 'all' ? '<span class="muted small">全版本</span>' : ''}
         <div class="sum">${esc((c.summary || '').slice(0, 160))}</div>
       </div>`).join('')
       : '<span class="muted">未关联到已知 CVE（或尚未执行漏洞自查）</span>';
@@ -610,14 +733,45 @@ $('clearDo').onclick = async () => {
   }
 };
 
-['filterQ', 'filterPort', 'filterService', 'filterProduct', 'filterState'].forEach(id => {
-  $(id).addEventListener('input', () => { state.page = 1; loadAssets(); });
+document.querySelectorAll('#assetViewSwitch .vs-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const view = btn.dataset.view;
+    if (view === state.assetView) return;
+    state.assetView = view;
+    state.expandedGroups.clear();
+    state.page = 1;
+    document.querySelectorAll('#assetViewSwitch .vs-btn').forEach(b => b.classList.toggle('on', b === btn));
+    loadAssets();
+  });
+});
+
+function updateVerHint() {
+  const el = $('verHint'); if (!el) return;
+  const p = ($('verProduct')?.value || '').trim();
+  const op = $('verOp')?.value || 'le';
+  const v = ($('verVer')?.value || '').trim();
+  const sym = { le: '≤', lt: '<', eq: '=', ge: '≥', gt: '>' }[op] || '≤';
+  if (p && v) el.textContent = `筛选：${p} ${sym} ${v}`;
+  else if (p) el.textContent = '只看该组件的全部版本（填版本号可做区间比较）';
+  else if (v) el.textContent = '请先填组件名';
+  else el.textContent = '按数字段比较，可只填组件名看全部版本';
+}
+['filterQ', 'filterPort', 'filterService', 'filterProduct', 'filterState',
+ 'verProduct', 'verOp', 'verVer'].forEach(id => {
+  $(id)?.addEventListener('input', () => { updateVerHint(); state.page = 1; loadAssets(); });
 });
 $('resetFilter').onclick = () => {
-  ['filterQ', 'filterPort', 'filterService', 'filterProduct'].forEach(id => $(id).value = '');
+  ['filterQ', 'filterPort', 'filterService', 'filterProduct',
+   'verProduct', 'verOp', 'verVer'].forEach(id => { if ($(id)) $(id).value = ''; });
   $('filterState').value = 'online';
+  updateVerHint();
   state.page = 1; loadAssets();
 };
+$('verClear')?.addEventListener('click', () => {
+  ['verProduct', 'verOp', 'verVer'].forEach(id => { $(id).value = ''; });
+  updateVerHint();
+  state.page = 1; loadAssets();
+});
 $('prevPage').onclick = () => { if (state.page > 1) { state.page--; loadAssets(); } };
 $('nextPage').onclick = () => {
   if (state.page * state.pageSize < state.total) { state.page++; loadAssets(); }
@@ -1338,14 +1492,7 @@ async function loadCve() {
     $('cveRows').innerHTML = data.rows.length ? data.rows.map(r => `
       <tr>
         <td><span class="cve-id">${esc(r.cve_id)}</span>
-          ${r.kev ? '<span class="kev-chip">KEV</span>' : ''}
-          ${r.match_type === 'all' ? '<div><span class="muted small">全版本</span></div>' : ''}
-          ${r.confidence === 'fuzzy' ? '<div><span class="muted small">CPE 推断</span></div>' : ''}
-          <div class="enrich-chips">
-            ${r.ghsa_id ? `<a class="enrich-chip ghsa" href="${esc(r.ghsa_url || ('https://github.com/advisories/' + r.ghsa_id))}" target="_blank" rel="noopener" title="GitHub Advisory">GHSA</a>` : ''}
-            ${r.exploit_ref ? `<a class="enrich-chip poc" href="${esc(r.exploit_ref)}" target="_blank" rel="noopener" title="公开利用 / PoC">PoC</a>` : ''}
-            ${r.fix_version ? `<span class="enrich-chip fix" title="修复版本：${esc(r.fix_version)}">已修复</span>` : ''}
-          </div></td>
+          ${r.kev ? '<span class="kev-chip">KEV</span>' : ''}</td>
         <td><span class="sev ${esc(r.severity || 'unknown')}">${esc(r.severity || 'unknown')}</span>
           ${r.cvss ? `<div class="muted small">CVSS ${r.cvss}</div>` : ''}</td>
         <td>${esc(r.product || '-')}<div class="muted small">${esc(r.version || '')}</div></td>

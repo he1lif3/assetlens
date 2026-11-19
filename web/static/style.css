@@ -246,6 +246,25 @@ tbody tr:last-child td { border-bottom: none; }
 .badge.cancelled { color: var(--orange); background: rgba(210,153,34,.12); }
 
 .overlay { position: fixed; inset: 0; background: rgba(0,0,0,.75); display: flex; align-items: center; justify-content: center; z-index: 100; }
+
+/* 登录页：背景图 + 压暗渐变，保证表单在任意图片上都清晰可读 */
+#authOverlay {
+  background:
+    linear-gradient(180deg, rgba(6,10,16,.52) 0%, rgba(6,10,16,.72) 55%, rgba(6,10,16,.86) 100%),
+    url("/static/login-bg.jpg") center center / cover no-repeat,
+    var(--bg);
+}
+#authOverlay .auth-box {
+  background: rgba(16,22,30,.82);
+  border-color: rgba(120,150,180,.22);
+  box-shadow: 0 18px 60px rgba(0,0,0,.55);
+  -webkit-backdrop-filter: blur(12px) saturate(120%);
+  backdrop-filter: blur(12px) saturate(120%);
+}
+#authOverlay .auth-logo { display: block; width: 40px; height: 40px; margin: 0 auto 10px; }
+#authOverlay .auth-box h2 { letter-spacing: .4px; }
+/* 小屏/矮屏：背景图按 cover 裁切时保证登录框始终居中且不贴边 */
+@media (max-width: 420px) { #authOverlay .auth-box { width: min(320px, 88vw); padding: 24px 20px; } }
 .auth-box { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 28px; width: 320px; text-align: center; }
 .auth-box h2 { margin: 0 0 6px; }
 .auth-box p { color: var(--muted); margin: 0 0 18px; }
@@ -393,14 +412,6 @@ select.mini { width: auto; min-width: 178px; font-size: 12px; padding: 5px 8px; 
 .kev-chip { display: inline-block; margin-left: 5px; padding: 0 5px; border-radius: 8px;
   font-size: 10px; background: rgba(248,81,73,.18); color: #ff7b72; border: 1px solid rgba(248,81,73,.35); }
 .cve-id { font-family: ui-monospace, Consolas, monospace; color: var(--text); font-size: 12px; }
-/* 情报富化来源标记：GHSA / PoC / 已修复，小巧不撑高行 */
-.enrich-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
-.enrich-chip { display: inline-block; padding: 0 5px; border-radius: 8px; font-size: 10px;
-  line-height: 16px; text-decoration: none; border: 1px solid transparent; }
-a.enrich-chip:hover { filter: brightness(1.25); }
-.enrich-chip.ghsa { background: rgba(88,166,255,.14); color: #79c0ff; border-color: rgba(88,166,255,.32); }
-.enrich-chip.poc { background: rgba(248,81,73,.14); color: #ff7b72; border-color: rgba(248,81,73,.32); }
-.enrich-chip.fix { background: rgba(63,185,80,.14); color: #56d364; border-color: rgba(63,185,80,.32); }
 .cve-desc { color: var(--muted); font-size: 12px; line-height: 1.5; }
 /* 受影响资产列：固定宽度 + 单行，多出来的 IP 收进「+N」弹窗 */
 .cve-targets { width: 300px; max-width: 300px; }
@@ -563,3 +574,37 @@ body[data-role="operator"] [data-admin] { display: none !important; }
 .smtp-grid .chk { margin: 8px 0; }
 #chSmtpWrap .muted.small { display: block; margin-top: 8px; }
 
+
+/* 资产清单：视图切换 + 按 IP 合并 */
+.view-switch { display: inline-flex; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+.view-switch .vs-btn {
+  background: transparent; border: 0; color: var(--muted); padding: 5px 11px;
+  font-size: 12px; cursor: pointer; line-height: 1.4;
+}
+.view-switch .vs-btn + .vs-btn { border-left: 1px solid var(--border); }
+.view-switch .vs-btn:hover { color: var(--text); }
+.view-switch .vs-btn.on { background: var(--accent); color: #0d1117; font-weight: 600; }
+.group-ip { font-weight: 600; color: var(--text); cursor: pointer; }
+.group-ip .g-meta { color: var(--muted); font-weight: 400; font-size: 11px; cursor: default; }
+.port-chip {
+  display: inline-flex; align-items: center; gap: 3px; padding: 2px 7px; margin: 2px 3px 2px 0;
+  background: var(--panel-2); border: 1px solid var(--border); border-radius: 5px;
+  font-size: 11px; cursor: pointer; white-space: nowrap;
+}
+.port-chip:hover { border-color: var(--accent); }
+.port-chip .pc-port { color: var(--accent); font-weight: 600; }
+.port-chip .pc-svc { color: var(--text); }
+.port-chip .pc-ver { color: var(--green); font-size: 10px; }
+.port-chip.hit { background: rgba(88,166,255,.14); border-color: var(--accent); }
+.port-chip.off { opacity: .45; }
+.group-more { color: var(--muted); font-size: 11px; }
+.group-more:hover { color: var(--accent); cursor: pointer; }
+.subrow td { padding: 0 12px 10px; background: var(--panel); }
+.subrow-inner { border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+.subrow table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.subrow th { text-align: left; color: var(--muted); font-weight: 400; font-size: 11px;
+  padding: 5px 10px; background: var(--panel-2); border-bottom: 1px solid var(--border); }
+.subrow td { padding: 5px 10px; border-bottom: 1px solid var(--border); cursor: default; }
+.subrow tr:last-child td { border-bottom: 0; }
+.subrow .linkport { color: var(--accent); cursor: pointer; }
+.subrow .linkport:hover { text-decoration: underline; }
