@@ -1,0 +1,405 @@
+port_services:
+  "20": { service: ftp-data, name: "FTP-Data", category: file-transfer }
+  "21": { service: ftp, name: "FTP", category: file-transfer }
+  "22": { service: ssh, name: "SSH", category: remote-access }
+  "23": { service: telnet, name: "Telnet", category: remote-access }
+  "24": { service: smtp-alt, name: "SMTP-Alt", category: mail }
+  "25": { service: smtp, name: "SMTP", category: mail }
+  "53": { service: dns, name: "DNS", category: network }
+  "67": { service: dhcp-server, name: "DHCP-Server", category: network }
+  "68": { service: dhcp-client, name: "DHCP-Client", category: network }
+  "69": { service: tftp, name: "TFTP", category: file-transfer }
+  "80": { service: http, name: "HTTP", category: web }
+  "88": { service: kerberos, name: "Kerberos", category: directory }
+  "109": { service: pop2, name: "POP2", category: mail }
+  "110": { service: pop3, name: "POP3", category: mail }
+  "111": { service: portmap, name: "RPC-Portmap", category: network }
+  "115": { service: sftp, name: "SFTP", category: file-transfer }
+  "119": { service: nntp, name: "NNTP", category: mail }
+  "123": { service: ntp, name: "NTP", category: network }
+  "137": { service: netbios-ns, name: "NetBIOS-NS", category: file-transfer }
+  "138": { service: netbios-dgm, name: "NetBIOS-DGM", category: file-transfer }
+  "139": { service: netbios, name: "NetBIOS", category: file-transfer }
+  "143": { service: imap, name: "IMAP", category: mail }
+  "161": { service: snmp, name: "SNMP", category: network }
+  "162": { service: snmp-trap, name: "SNMP-Trap", category: network }
+  "179": { service: bgp, name: "BGP", category: network }
+  "389": { service: ldap, name: "LDAP", category: directory }
+  "427": { service: slp, name: "SLP", category: network }
+  "443": { service: https, name: "HTTPS", category: web }
+  "464": { service: kerberos-password, name: "Kerberos-Password", category: directory }
+  "465": { service: smtps, name: "SMTPS", category: mail }
+  "500": { service: isakmp, name: "IKE-IPsec", category: network }
+  "512": { service: rlogin, name: "rlogin", category: remote-access }
+  "513": { service: rsh, name: "rsh", category: remote-access }
+  "514": { service: syslog, name: "Syslog", category: network }
+  "515": { service: lpd, name: "LPD-Printer", category: network }
+  "520": { service: rip, name: "RIP", category: network }
+  "548": { service: afp, name: "AFP", category: file-transfer }
+  "554": { service: rtsp, name: "RTSP", category: other }
+  "587": { service: smtp-submission, name: "SMTP-Submission", category: mail }
+  "593": { service: http-rpc-epmap, name: "HTTP-RPC-EPMAP", category: remote-access }
+  "623": { service: ipmi, name: "IPMI", category: network }
+  "631": { service: ipp, name: "IPP-CUPS", category: network }
+  "636": { service: ldaps, name: "LDAPS", category: directory }
+  "873": { service: rsync, name: "rsync", category: file-transfer }
+  "902": { service: vmware-auth, name: "VMware-Auth", category: other }
+  "989": { service: ftps-data, name: "FTPS-Data", category: file-transfer }
+  "990": { service: ftps, name: "FTPS", category: file-transfer }
+  "993": { service: imaps, name: "IMAPS", category: mail }
+  "995": { service: pop3s, name: "POP3S", category: mail }
+  "102": { service: s7comm, name: "S7comm", category: iot }
+  "1080": { service: socks, name: "SOCKS", category: network }
+  "1099": { service: java-rmi, name: "Java-RMI", category: other }
+  "1194": { service: openvpn, name: "OpenVPN", category: network }
+  "1433": { service: mssql, name: "Microsoft-SQL-Server", category: database }
+  "1434": { service: mssql-browser, name: "MSSQL-Browser", category: database }
+  "1521": { service: oracle, name: "Oracle-Listener", category: database }
+  "1522": { service: oracle-alt, name: "Oracle-Alt", category: database }
+  "1701": { service: l2tp, name: "L2TP", category: network }
+  "1720": { service: h323, name: "H323", category: other }
+  "1723": { service: pptp, name: "PPTP", category: network }
+  "1812": { service: radius, name: "RADIUS", category: directory }
+  "1813": { service: radius-acct, name: "RADIUS-Accounting", category: directory }
+  "1883": { service: mqtt, name: "MQTT", category: iot }
+  "1935": { service: rtmp, name: "RTMP", category: other }
+  "2049": { service: nfs, name: "NFS", category: file-transfer }
+  "2082": { service: cpanel, name: "cPanel", category: web }
+  "2083": { service: cpanel-ssl, name: "cPanel-SSL", category: web }
+  "2086": { service: whm, name: "WHM", category: web }
+  "2087": { service: whm-ssl, name: "WHM-SSL", category: web }
+  "2095": { service: webmail, name: "Webmail", category: mail }
+  "2096": { service: webmail-ssl, name: "Webmail-SSL", category: mail }
+  "2181": { service: zookeeper, name: "Zookeeper", category: messaging }
+  "2375": { service: docker, name: "Docker", category: other }
+  "2376": { service: docker-tls, name: "Docker-TLS", category: other }
+  "27017": { service: mongodb, name: "MongoDB", category: database }
+  "27018": { service: mongodb-shard, name: "MongoDB-Shard", category: database }
+  "27019": { service: mongodb-config, name: "MongoDB-Config", category: database }
+  "2888": { service: zookeeper-peer, name: "Zookeeper-Peer", category: messaging }
+  "3000": { service: grafana, name: "Grafana", category: other }
+  "3128": { service: squid, name: "Squid", category: network }
+  "3260": { service: iscsi, name: "iSCSI", category: file-transfer }
+  "3268": { service: global-catalog, name: "Global-Catalog", category: directory }
+  "3269": { service: global-catalog-ssl, name: "Global-Catalog-SSL", category: directory }
+  "3306": { service: mysql, name: "MySQL", category: database }
+  "3307": { service: mysql-alt, name: "MySQL-Alt", category: database }
+  "3389": { service: rdp, name: "Remote-Desktop", category: remote-access }
+  "3888": { service: zookeeper-election, name: "Zookeeper-Election", category: messaging }
+  "4443": { service: https-alt-2, name: "HTTPS-Alt-2", category: web }
+  "4500": { service: ipsec-nat, name: "IPsec-NAT-T", category: network }
+  "47808": { service: bacnet, name: "BACnet", category: iot }
+  "5000": { service: docker-registry, name: "Docker-Registry", category: other }
+  "5060": { service: sip, name: "SIP", category: other }
+  "5061": { service: sips, name: "SIPS", category: other }
+  "5222": { service: xmpp, name: "XMPP", category: messaging }
+  "5269": { service: xmpp-server, name: "XMPP-Server", category: messaging }
+  "5353": { service: mdns, name: "mDNS", category: network }
+  "5432": { service: postgresql, name: "PostgreSQL", category: database }
+  "5433": { service: postgresql-alt, name: "PostgreSQL-Alt", category: database }
+  "5601": { service: kibana, name: "Kibana", category: other }
+  "5671": { service: amqps, name: "AMQPS", category: messaging }
+  "5672": { service: amqp, name: "AMQP-RabbitMQ", category: messaging }
+  "5683": { service: coap, name: "CoAP", category: iot }
+  "5684": { service: coaps, name: "CoAPS", category: iot }
+  "5800": { service: vnc-http, name: "VNC-HTTP", category: remote-access }
+  "5801": { service: vnc-http-1, name: "VNC-HTTP-1", category: remote-access }
+  "5900": { service: vnc, name: "VNC", category: remote-access }
+  "5901": { service: vnc-1, name: "VNC-1", category: remote-access }
+  "5902": { service: vnc-2, name: "VNC-2", category: remote-access }
+  "5903": { service: vnc-3, name: "VNC-3", category: remote-access }
+  "5904": { service: vnc-4, name: "VNC-4", category: remote-access }
+  "5905": { service: vnc-5, name: "VNC-5", category: remote-access }
+  "5906": { service: vnc-6, name: "VNC-6", category: remote-access }
+  "5907": { service: vnc-7, name: "VNC-7", category: remote-access }
+  "5908": { service: vnc-8, name: "VNC-8", category: remote-access }
+  "5909": { service: vnc-9, name: "VNC-9", category: remote-access }
+  "5910": { service: vnc-10, name: "VNC-10", category: remote-access }
+  "5984": { service: couchdb, name: "CouchDB", category: database }
+  "5985": { service: winrm, name: "WinRM", category: remote-access }
+  "5986": { service: winrm-ssl, name: "WinRM-SSL", category: remote-access }
+  "6129": { service: dameware, name: "DameWare", category: remote-access }
+  "61616": { service: activemq, name: "ActiveMQ", category: messaging }
+  "6379": { service: redis, name: "Redis", category: database }
+  "6380": { service: redis-alt, name: "Redis-Alt", category: database }
+  "6443": { service: kubernetes, name: "Kubernetes-API", category: other }
+  "7000": { service: cassandra-cluster, name: "Cassandra-Cluster", category: database }
+  "7001": { service: weblogic, name: "WebLogic", category: web }
+  "7002": { service: weblogic-ssl, name: "WebLogic-SSL", category: web }
+  "8000": { service: http-8000, name: "HTTP-8000", category: web }
+  "8001": { service: http-8001, name: "HTTP-8001", category: web }
+  "8002": { service: http-8002, name: "HTTP-8002", category: web }
+  "8003": { service: http-8003, name: "HTTP-8003", category: web }
+  "8004": { service: http-8004, name: "HTTP-8004", category: web }
+  "8005": { service: http-8005, name: "HTTP-8005", category: web }
+  "8006": { service: http-8006, name: "HTTP-8006", category: web }
+  "8007": { service: http-8007, name: "HTTP-8007", category: web }
+  "8008": { service: http-8008, name: "HTTP-8008", category: web }
+  "8009": { service: ajp, name: "AJP", category: web }
+  "8010": { service: http-8010, name: "HTTP-8010", category: web }
+  "8080": { service: http-alt, name: "HTTP-Alt", category: web }
+  "8081": { service: http-alt-2, name: "HTTP-Alt-2", category: web }
+  "8082": { service: http-alt-3, name: "HTTP-Alt-3", category: web }
+  "8086": { service: influxdb, name: "InfluxDB", category: database }
+  "8088": { service: http-8088, name: "HTTP-8088", category: web }
+  "8090": { service: http-8090, name: "HTTP-8090", category: web }
+  "8098": { service: http-8098, name: "HTTP-8098", category: web }
+  "8123": { service: clickhouse, name: "ClickHouse", category: database }
+  "8161": { service: activemq-web, name: "ActiveMQ-Web", category: messaging }
+  "8181": { service: http-8181, name: "HTTP-8181", category: web }
+  "8280": { service: http-8280, name: "HTTP-8280", category: web }
+  "8291": { service: routeros-winbox, name: "RouterOS-WinBox", category: network }
+  "8443": { service: https-alt, name: "HTTPS-Alt", category: web }
+  "8500": { service: consul, name: "Consul", category: other }
+  "8728": { service: routeros-api, name: "RouterOS-API", category: network }
+  "8729": { service: routeros-api-ssl, name: "RouterOS-API-SSL", category: network }
+  "8880": { service: http-8880, name: "HTTP-8880", category: web }
+  "8883": { service: mqtts, name: "MQTTS", category: iot }
+  "8888": { service: http-8888, name: "HTTP-8888", category: web }
+  "9000": { service: http-9000, name: "HTTP-9000", category: web }
+  "9001": { service: http-9001, name: "HTTP-9001", category: web }
+  "9042": { service: cassandra, name: "Cassandra", category: database }
+  "9060": { service: websphere, name: "WebSphere", category: web }
+  "9080": { service: http-9080, name: "HTTP-9080", category: web }
+  "9081": { service: http-9081, name: "HTTP-9081", category: web }
+  "9090": { service: http-9090, name: "HTTP-9090", category: web }
+  "9091": { service: http-9091, name: "HTTP-9091", category: web }
+  "9092": { service: kafka, name: "Kafka", category: messaging }
+  "9100": { service: printer, name: "Printer-Job", category: network }
+  "9200": { service: elasticsearch, name: "Elasticsearch", category: web }
+  "9300": { service: elasticsearch-cluster, name: "Elasticsearch-Cluster", category: web }
+  "10000": { service: webmin, name: "Webmin", category: web }
+  "10250": { service: kubelet, name: "Kubelet", category: other }
+  "11211": { service: memcached, name: "Memcached", category: database }
+  "50000": { service: db2, name: "IBM-DB2", category: database }
+
+web_ports:
+  - 80
+  - 443
+  - 8080
+  - 8081
+  - 8082
+  - 8000
+  - 8008
+  - 8009
+  - 8088
+  - 8090
+  - 8098
+  - 8181
+  - 8280
+  - 8443
+  - 8880
+  - 8888
+  - 9000
+  - 9001
+  - 9060
+  - 9080
+  - 9090
+  - 10000
+
+common_ports:
+  - 21
+  - 22
+  - 80
+  - 443
+  - 8080
+  - 3306
+  - 3389
+  - 445
+  - 1433
+  - 53
+  - 25
+  - 110
+  - 143
+  - 389
+  - 139
+  - 23
+  - 3307
+  - 8081
+  - 8443
+  - 5432
+  - 6379
+  - 27017
+  - 1521
+  - 8082
+  - 8000
+  - 8888
+  - 9000
+  - 9090
+  - 10000
+  - 5900
+  - 111
+  - 993
+  - 995
+  - 465
+  - 587
+  - 2049
+  - 161
+  - 162
+  - 631
+  - 515
+  - 514
+  - 123
+  - 88
+  - 3268
+  - 3269
+  - 636
+  - 69
+  - 115
+  - 989
+  - 990
+  - 873
+  - 512
+  - 513
+  - 5800
+  - 5901
+  - 5902
+  - 5903
+  - 5904
+  - 5905
+  - 5906
+  - 5907
+  - 5908
+  - 5909
+  - 5910
+  - 8001
+  - 8002
+  - 8003
+  - 8004
+  - 8005
+  - 8006
+  - 8007
+  - 8009
+  - 8010
+  - 8088
+  - 8181
+  - 8280
+  - 8880
+  - 9001
+  - 9060
+  - 9080
+  - 9081
+  - 9091
+  - 9100
+  - 1434
+  - 1522
+  - 5433
+  - 27018
+  - 27019
+  - 6380
+  - 11211
+  - 9042
+  - 7000
+  - 5984
+  - 8123
+  - 50000
+  - 5672
+  - 15672
+  - 9092
+  - 2181
+  - 2888
+  - 3888
+  - 61616
+  - 8161
+  - 1883
+  - 8883
+  - 5671
+  - 102
+  - 502
+  - 5683
+  - 5684
+  - 47808
+  - 1194
+  - 1701
+  - 1723
+  - 500
+  - 4500
+  - 67
+  - 68
+  - 179
+  - 5353
+  - 548
+  - 137
+  - 138
+  - 5000
+  - 2375
+  - 2376
+  - 6443
+  - 10250
+  - 3000
+  - 5601
+  - 8500
+  - 8086
+  - 8291
+  - 8728
+  - 8729
+  - 7001
+  - 7002
+  - 9200
+  - 9300
+  - 8008
+  - 5801
+  - 109
+  - 24
+  - 6129
+  - 5985
+  - 5986
+  - 1080
+  - 3128
+  - 1812
+  - 1813
+  - 5060
+  - 5061
+  - 1719
+  - 1720
+  - 5222
+  - 5269
+  - 1935
+  - 554
+  - 3260
+  - 623
+  - 902
+  - 1099
+  - 593
+  - 427
+  - 520
+  - 119
+  - 3690
+  - 9418
+  - 37
+  - 79
+  - 113
+  - 220
+  - 563
+  - 601
+  - 1025
+  - 1026
+  - 1027
+  - 1028
+  - 1234
+  - 1241
+  - 1311
+  - 1352
+  - 1414
+  - 1583
+  - 1900
+  - 2100
+  - 2121
+  - 2199
+  - 2200
+  - 2222
+  - 2483
+  - 2484
+  - 25565
+  - 2601
+  - 2604
+  - 28017
+  - 28018
+  - 4369
+  - 4567
+  - 5631
+  - 5632
+  - 6666
+  - 6667
+  - 7070
+  - 7443

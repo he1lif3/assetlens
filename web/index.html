@@ -1,0 +1,1059 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AssetLens - 内网资产梳理</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <div id="authOverlay" class="overlay" hidden>
+    <div class="auth-box">
+      <h2>AssetLens</h2>
+      <p id="authHint">请登录</p>
+      <form id="authForm" autocomplete="on">
+        <input type="text" id="authUser" placeholder="用户名" autocomplete="username">
+        <input type="password" id="authPass" placeholder="口令" autocomplete="current-password">
+        <label class="show-pw"><input type="checkbox" id="showToken"> 显示口令</label>
+        <button id="authBtn" class="btn primary" type="submit">登录</button>
+      </form>
+      <div id="authErr" class="err"></div>
+    </div>
+  </div>
+
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+          <path d="M12 2L4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3z" fill="#58a6ff" opacity=".18" stroke="#58a6ff" stroke-width="1.5"/>
+          <circle cx="12" cy="11" r="3" fill="none" stroke="#58a6ff" stroke-width="1.5"/>
+          <path d="M12 8V5M12 14v3M9 11H6M15 11h3" stroke="#58a6ff" stroke-width="1.5"/>
+        </svg>
+        <span>AssetLens</span>
+        <span class="ver" id="appVersion"></span>
+        <span class="tls-chip" id="tlsChip" hidden>HTTPS</span>
+      </div>
+
+      <nav class="nav">
+        <div class="nav-group">资产</div>
+        <button class="nav-item active" data-pane="paneAssets">
+          <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4">
+            <path d="M2 3.5h12M2 8h12M2 12.5h8" stroke-linecap="round"/>
+          </svg>
+          <span class="nav-label">资产清单</span>
+        </button>
+        <button class="nav-item" data-pane="paneTrend">
+          <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4">
+            <path d="M2 12.2l3.2-3.6 2.4 2 3-4.2 3.4 1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M2 14h12" stroke-linecap="round" opacity=".5"/>
+          </svg>
+          <span class="nav-label">资产趋势</span>
+        </button>
+
+        <div class="nav-group">风险</div>
+        <button class="nav-item" data-pane="paneCve">
+          <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4">
+            <path d="M8 1.8L2.6 4v4c0 3.2 2.3 5.8 5.4 6.6 3.1-.8 5.4-3.4 5.4-6.6V4L8 1.8z" stroke-linejoin="round"/>
+            <path d="M8 6v3.2M8 11.2v.1" stroke-linecap="round"/>
+          </svg>
+          <span class="nav-label">漏洞自查</span>
+          <span class="nav-badge red" id="cveBadge" hidden>0</span>
+        </button>
+
+        <div class="nav-group">操作</div>
+        <button class="nav-item" data-pane="paneScan" data-write>
+          <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4">
+            <circle cx="8" cy="8" r="1.6"/>
+            <path d="M8 1.6a6.4 6.4 0 100 12.8A6.4 6.4 0 008 1.6z" opacity=".55"/>
+            <path d="M8 4.6a3.4 3.4 0 100 6.8" stroke-linecap="round" opacity=".8"/>
+          </svg>
+          <span class="nav-label">发起扫描</span>
+        </button>
+        <button class="nav-item" data-pane="paneSchedule" data-write>
+          <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4">
+            <rect x="2.2" y="3.4" width="11.6" height="10.4" rx="1.6"/>
+            <path d="M2.2 6.6h11.6M5.4 2.2v2.4M10.6 2.2v2.4" stroke-linecap="round"/>
+            <path d="M5.6 9.6l1.6 1.6 3-3.2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span class="nav-label">定时任务</span>
+          <span class="nav-badge" id="schedBadge" hidden>0</span>
+        </button>
+        <button class="nav-item" data-pane="paneCveSchedule" data-write>
+          <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4">
+            <path d="M2.4 8s2.2-4 5.6-4 5.6 4 5.6 4-2.2 4-5.6 4-5.6-4-5.6-4z" stroke-linejoin="round"/>
+            <circle cx="8" cy="8" r="1.8"/>
+          </svg>
+          <span class="nav-label">关联计划</span>
+        </button>
+        <button class="nav-item" data-pane="paneNotify" data-write>
+          <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4">
+            <path d="M2.2 4.2h11.6v7.6H2.2z" stroke-linejoin="round"/>
+            <path d="M2.4 4.4L8 8.6l5.6-4.2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span class="nav-label">消息推送</span>
+        </button>
+        <button class="nav-item" data-pane="paneFinger">
+          <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4">
+            <path d="M3 2.4h7.2L13 5.2v8.4H3z" stroke-linejoin="round"/>
+            <path d="M5 6.4h6M5 8.8h6M5 11.2h3.6" stroke-linecap="round" opacity=".75"/>
+          </svg>
+          <span class="nav-label">指纹库</span>
+        </button>
+        <button class="nav-item" data-pane="paneHistory">
+          <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4">
+            <circle cx="8" cy="8" r="6.2"/>
+            <path d="M8 4.4V8l2.6 1.6" stroke-linecap="round"/>
+          </svg>
+          <span class="nav-label">扫描历史</span>
+        </button>
+
+        <div class="nav-group" data-admin>系统</div>
+        <button class="nav-item" data-pane="paneUsers" data-admin>
+          <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4">
+            <circle cx="6" cy="5.4" r="2.2"/>
+            <path d="M2.2 13c0-2.1 1.7-3.6 3.8-3.6S9.8 10.9 9.8 13" stroke-linecap="round"/>
+            <path d="M10.6 4.2a2 2 0 010 3.6M11.8 9.8c1.2.5 2 1.6 2 3.2" stroke-linecap="round" opacity=".8"/>
+          </svg>
+          <span class="nav-label">用户管理</span>
+        </button>
+      </nav>
+
+      <div class="side-block">
+        <div class="side-title">概览</div>
+        <div class="side-stats">
+          <div class="sstat"><div class="n" id="statHosts">-</div><div class="t">存活主机</div></div>
+          <div class="sstat"><div class="n" id="statServices">-</div><div class="t">开放服务</div></div>
+          <div class="sstat"><div class="n" id="statWeb">-</div><div class="t">Web 服务</div></div>
+          <div class="sstat"><div class="n" id="statIdentified">-</div><div class="t">已识别产品</div></div>
+          <div class="sstat orange"><div class="n" id="statOffline">-</div><div class="t">离线服务</div></div>
+          <div class="sstat red"><div class="n" id="statCve">-</div><div class="t">CVE 高危</div></div>
+        </div>
+        <div class="side-updated muted small">最近更新 · <span id="statUpdated">-</span></div>
+      </div>
+
+      <div class="side-foot">
+        <span id="ruleInfo" class="muted small"></span>
+        <div id="meBox" class="me-box" hidden>
+          <span class="me-name"><span id="meName">-</span><span class="me-role" id="meRole"></span></span>
+          <div class="me-actions">
+            <button class="btn ghost" id="pwdBtn">改密码</button>
+            <button class="btn ghost" id="logoutBtn">退出</button>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <main>
+      <!-- ===== 资产清单 ===== -->
+      <section class="pane" id="paneAssets">
+        <div class="page-head">
+          <div>
+            <h2>资产清单</h2>
+            <div class="page-sub muted small" id="assetCount"></div>
+          </div>
+          <div class="page-actions">
+            <button class="btn ghost" id="exportCsv">导出 CSV</button>
+            <button class="btn ghost" id="exportJson">导出 JSON</button>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="toolbar">
+            <input id="filterQ" class="search" placeholder="搜索 IP / 端口 / 服务 / 产品 / 标题 / Banner">
+            <select id="filterPort"><option value="">全部端口</option></select>
+            <select id="filterService"><option value="">全部服务</option></select>
+            <select id="filterProduct"><option value="">全部产品</option></select>
+            <select id="filterState">
+              <option value="online">仅在线</option>
+              <option value="offline">仅离线</option>
+              <option value="all">全部状态</option>
+            </select>
+            <button class="btn ghost" id="resetFilter">重置</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:150px">IP 地址</th>
+                  <th style="width:74px">端口</th>
+                  <th style="width:110px">服务</th>
+                  <th style="width:150px">产品 / 版本</th>
+                  <th>标题 / 指纹</th>
+                  <th style="width:120px">风险</th>
+                  <th style="width:126px">最近发现</th>
+                </tr>
+              </thead>
+              <tbody id="assetRows"></tbody>
+            </table>
+          </div>
+          <div class="pager">
+            <button class="btn ghost" id="prevPage">上一页</button>
+            <span id="pageInfo" class="muted small"></span>
+            <button class="btn ghost" id="nextPage">下一页</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== 资产趋势 ===== -->
+      <section class="pane" id="paneTrend" hidden>
+        <div class="page-head">
+          <div>
+            <h2>资产趋势</h2>
+            <div class="page-sub muted small" id="trendSub">选一个定时任务，看它每一轮的主机、服务与 Web 暴露怎么变</div>
+          </div>
+          <div class="page-actions trend-pickers">
+            <select id="trendSchedule" class="mini"></select>
+            <button class="btn ghost" id="trendReload">刷新</button>
+          </div>
+        </div>
+
+        <div class="panel" id="trendEmptyWrap">
+          <div class="panel-body"><div id="trendEmpty" class="muted small">加载中…</div></div>
+        </div>
+
+        <div id="trendBody" hidden>
+          <div class="trend-kpis" id="trendKpis"></div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <h3>每轮走势</h3>
+              <div class="trend-tabs" id="trendTabs"></div>
+            </div>
+            <div class="panel-body">
+              <div id="trendChart" class="trend-chart"></div>
+              <div id="trendChartNote" class="muted small trend-note" hidden></div>
+            </div>
+          </div>
+
+          <div class="trend-grid">
+            <div class="panel">
+              <div class="panel-head">
+                <h3>服务 Top 10</h3>
+                <span class="muted small" id="trendTopHint"></span>
+              </div>
+              <div class="panel-body"><div id="trendTop" class="bars"></div></div>
+            </div>
+            <div class="panel">
+              <div class="panel-head">
+                <h3>每轮增减</h3>
+                <div class="trend-legend">
+                  <span><i class="dot new"></i>新增</span>
+                  <span><i class="dot gone"></i>消失</span>
+                  <span><i class="dot chg"></i>属性变化</span>
+                </div>
+              </div>
+              <div class="panel-body"><div id="trendDelta" class="trend-chart small"></div></div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <h3>轮次明细</h3>
+              <span class="muted small" id="trendTableHint"></span>
+            </div>
+            <div class="table-wrap">
+              <table class="trend-table">
+                <thead>
+                  <tr>
+                    <th style="width:150px">轮次时间</th>
+                    <th>存活主机</th>
+                    <th>开放服务</th>
+                    <th>Web 服务</th>
+                    <th>关联 CVE</th>
+                    <th>新增</th>
+                    <th>消失</th>
+                    <th>属性变化</th>
+                  </tr>
+                </thead>
+                <tbody id="trendRows"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== 漏洞自查 ===== -->
+      <section class="pane" id="paneCve" hidden>
+        <div class="page-head">
+          <div>
+            <h2>漏洞自查 · 版本 → CVE</h2>
+            <div class="page-sub muted small" id="cveInfo"></div>
+          </div>
+          <div class="page-actions">
+            <button class="btn primary" id="cveRun" data-write>关联 CVE 情报</button>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-body">
+            <div class="cve-progress" id="cveProgress" hidden>
+              <div class="progress-bar"><div id="cveProgressFill"></div></div>
+              <div class="progress-text"><span id="cveProgressMsg">-</span><span id="cveProgressPct">0%</span></div>
+            </div>
+            <div class="cve-cards" id="cveCards"></div>
+            <div id="cveNote" class="hint-box" hidden></div>
+            <div class="toolbar">
+              <select id="cveSeverity">
+                <option value="">全部等级</option>
+                <option value="critical,high">仅严重 / 高危</option>
+                <option value="critical">仅严重</option>
+                <option value="high">仅高危</option>
+              </select>
+              <label class="chk"><input type="checkbox" id="cveKev"> 仅在野利用 (KEV)</label>
+              <label class="chk"><input type="checkbox" id="cveWild"> 含「全版本」结论</label>
+              <input id="cveQ" class="search" placeholder="搜索 CVE / 产品 / IP">
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th style="width:150px">CVE</th>
+                    <th style="width:110px">等级 / CVSS</th>
+                    <th style="width:150px">产品 / 版本</th>
+                    <th>描述</th>
+                    <th style="width:300px">受影响资产</th>
+                    <th style="width:96px">EPSS</th>
+                  </tr>
+                </thead>
+                <tbody id="cveRows"></tbody>
+              </table>
+            </div>
+            <div class="pager">
+              <button class="btn ghost" id="cvePrev">上一页</button>
+              <span id="cvePageInfo" class="muted small"></span>
+              <button class="btn ghost" id="cveNext">下一页</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== 发起扫描 ===== -->
+      <section class="pane" id="paneScan" hidden>
+        <div class="page-head">
+          <div>
+            <h2>发起扫描</h2>
+            <div class="page-sub muted small">只读探测 · 不爆破 · 不利用</div>
+          </div>
+        </div>
+        <div class="grid-two">
+          <div class="panel">
+            <div class="panel-head"><h3>扫描目标与端口集</h3></div>
+            <div class="panel-body">
+              <label class="field-label">目标（IP / CIDR / 范围，逗号或换行分隔）</label>
+              <textarea id="targets" rows="3" placeholder="192.168.1.0/24&#10;10.0.0.1-10.0.0.50"></textarea>
+              <div class="field-row">
+                <div>
+                  <label class="field-label">端口集</label>
+                  <select id="portProfile"></select>
+                </div>
+                <div>
+                  <label class="field-label">并发</label>
+                  <input id="concurrency" type="number" value="250" min="1" max="2000">
+                </div>
+              </div>
+              <label class="field-label">端口表达式 <span class="muted small">（选「自定义」可直接编辑，支持 22,80,443,8000-8100）</span></label>
+              <input id="ports" value="common" placeholder="选择端口集，或直接填写端口表达式">
+              <div id="portHint" class="port-hint" hidden></div>
+              <div class="scan-actions">
+                <button class="btn primary" id="startScan" data-write>开始扫描</button>
+                <button class="btn danger" id="stopScan" data-write disabled>停止</button>
+              </div>
+              <div class="progress-wrap" id="progressWrap" hidden>
+                <div class="progress-bar"><div id="progressFill"></div></div>
+                <div class="progress-text"><span id="progressMsg">-</span><span id="progressPct">0%</span></div>
+              </div>
+              <div id="scanError" class="err"></div>
+
+              <details class="danger-zone" id="dangerZone">
+                <summary>危险操作 · 清空资产数据</summary>
+                <div class="danger-body">
+                  <p class="muted small">清空后主机、服务、快照与漏洞结论都不可恢复（扫描历史会保留）。建议先导出 CSV / JSON 备份。</p>
+                  <button class="btn ghost subtle" id="clearData" data-admin>清空全部资产…</button>
+                  <div id="clearConfirm" class="clear-confirm" hidden>
+                    <div class="clear-warn">即将删除 <strong id="clearCount">…</strong> 条资产记录。请输入 <code>CLEAR</code> 确认：</div>
+                    <div class="clear-row">
+                      <input id="clearWord" placeholder="输入 CLEAR" autocomplete="off" spellcheck="false">
+                      <button class="btn danger" id="clearDo" data-admin disabled>确认清空</button>
+                      <button class="btn ghost" id="clearCancel">取消</button>
+                    </div>
+                    <div id="clearErr" class="err"></div>
+                  </div>
+                </div>
+              </details>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head"><h3>资产分布</h3><span class="muted small">Top 10</span></div>
+            <div class="panel-body chart-grid">
+              <div>
+                <div class="chart-title">开放端口</div>
+                <div id="chartPorts" class="bars"></div>
+              </div>
+              <div>
+                <div class="chart-title">识别产品</div>
+                <div id="chartProducts" class="bars"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== 定时任务 ===== -->
+      <section class="pane" id="paneSchedule" hidden>
+        <div class="page-head">
+          <div>
+            <h2>定时扫描计划</h2>
+            <div class="page-sub muted small" id="schedInfo">把「目标网段 + 端口集」存成计划，按频率自动扫描</div>
+          </div>
+          <div class="page-actions">
+            <button class="btn ghost" id="schedNew" data-write>新建计划</button>
+          </div>
+        </div>
+
+        <div class="panel" id="schedFormPanel" hidden>
+          <div class="panel-head">
+            <h3 id="schedFormTitle">新建计划</h3>
+            <span class="muted small" id="schedFormHint"></span>
+          </div>
+          <div class="panel-body">
+            <div class="field-row three">
+              <div>
+                <label class="field-label">计划名称</label>
+                <input id="schedName" placeholder="例如：办公网每日巡检" autocomplete="off">
+              </div>
+              <div>
+                <label class="field-label">端口集</label>
+                <select id="schedPortProfile"></select>
+              </div>
+              <div>
+                <label class="field-label">并发</label>
+                <input id="schedConcurrency" type="number" value="250" min="1" max="2000">
+              </div>
+            </div>
+
+            <label class="field-label">目标（IP / CIDR / 范围，逗号或换行分隔）</label>
+            <textarea id="schedTargets" rows="2" placeholder="192.168.1.0/24&#10;192.168.1.10"></textarea>
+
+            <label class="field-label">执行频率</label>
+            <div class="freq-row">
+              <select id="schedMode">
+                <option value="daily">每天</option>
+                <option value="weekly">每周</option>
+                <option value="interval">固定间隔</option>
+              </select>
+              <div class="freq-box" id="freqAtTime">
+                <input type="time" id="schedAtTime" value="02:00">
+              </div>
+              <div class="freq-box" id="freqInterval" hidden>
+                <span class="muted small">每</span>
+                <input type="number" id="schedIntervalValue" value="6" min="1" max="43200">
+                <select id="schedIntervalUnit">
+                  <option value="60">小时</option>
+                  <option value="1">分钟</option>
+                </select>
+              </div>
+              <div class="freq-preview muted small" id="schedPreview"></div>
+            </div>
+            <div class="weekday-picker" id="weekdayPicker" hidden>
+              <button type="button" class="wd" data-day="1">一</button>
+              <button type="button" class="wd" data-day="2">二</button>
+              <button type="button" class="wd" data-day="3">三</button>
+              <button type="button" class="wd" data-day="4">四</button>
+              <button type="button" class="wd" data-day="5">五</button>
+              <button type="button" class="wd" data-day="6">六</button>
+              <button type="button" class="wd" data-day="7">日</button>
+            </div>
+
+            <div class="field-row chk-row">
+              <label class="chk"><input type="checkbox" id="schedAutoCve"> 扫描完成后自动关联 CVE 情报</label>
+              <label class="chk"><input type="checkbox" id="schedEnabled" checked> 保存后启用</label>
+            </div>
+
+            <div class="scan-actions">
+              <button class="btn primary" id="schedSave" data-write>保存计划</button>
+              <button class="btn ghost" id="schedCancel">取消</button>
+            </div>
+            <div id="schedErr" class="err"></div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:74px">状态</th>
+                  <th>名称 / 目标</th>
+                  <th style="width:110px">端口集</th>
+                  <th style="width:150px">频率</th>
+                  <th style="width:180px">下次执行</th>
+                  <th style="width:210px">上次执行</th>
+                  <th style="width:270px">操作</th>
+                </tr>
+              </thead>
+              <tbody id="schedRows"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== CVE 关联计划 ===== -->
+      <section class="pane" id="paneCveSchedule" hidden>
+        <div class="page-head">
+          <div>
+            <h2>CVE 关联计划</h2>
+            <div class="page-sub muted small" id="cveSchedInfo">按频率自动对已识别资产跑情报关联 · 与扫描计划独立，不重新扫描</div>
+          </div>
+          <div class="page-actions">
+            <button class="btn ghost" id="cveSchedNew" data-write>新建关联计划</button>
+          </div>
+        </div>
+
+        <div class="panel" id="cveSchedFormPanel" hidden>
+          <div class="panel-head">
+            <h3 id="cveSchedFormTitle">新建关联计划</h3>
+            <span class="muted small" id="cveSchedFormHint"></span>
+          </div>
+          <div class="panel-body">
+            <div class="field-row">
+              <div style="flex:1">
+                <label class="field-label">计划名称</label>
+                <input id="cveSchedName" placeholder="例如：每周情报关联" autocomplete="off">
+              </div>
+            </div>
+            <label class="field-label">执行频率</label>
+            <div class="freq-row">
+              <select id="cveSchedMode">
+                <option value="daily">每天</option>
+                <option value="weekly">每周</option>
+                <option value="interval">固定间隔</option>
+              </select>
+              <div class="freq-box" id="cveFreqAtTime">
+                <input type="time" id="cveSchedAtTime" value="03:30">
+              </div>
+              <div class="freq-box" id="cveFreqInterval" hidden>
+                <span class="muted small">每</span>
+                <input type="number" id="cveSchedIntervalValue" value="6" min="1" max="43200">
+                <select id="cveSchedIntervalUnit">
+                  <option value="60">小时</option>
+                  <option value="1">分钟</option>
+                </select>
+              </div>
+              <div class="freq-preview muted small" id="cveSchedPreview"></div>
+            </div>
+            <div class="weekday-picker" id="cveWeekdayPicker" hidden>
+              <button type="button" class="wd" data-day="1">一</button>
+              <button type="button" class="wd" data-day="2">二</button>
+              <button type="button" class="wd" data-day="3">三</button>
+              <button type="button" class="wd" data-day="4">四</button>
+              <button type="button" class="wd" data-day="5">五</button>
+              <button type="button" class="wd" data-day="6">六</button>
+              <button type="button" class="wd" data-day="7">日</button>
+            </div>
+            <div class="field-row chk-row">
+              <label class="chk"><input type="checkbox" id="cveSchedEnabled" checked> 保存后启用</label>
+            </div>
+            <div class="scan-actions">
+              <button class="btn primary" id="cveSchedSave" data-write>保存计划</button>
+              <button class="btn ghost" id="cveSchedCancel">取消</button>
+            </div>
+            <div id="cveSchedErr" class="err"></div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:74px">状态</th>
+                  <th>名称</th>
+                  <th style="width:150px">频率</th>
+                  <th style="width:180px">下次执行</th>
+                  <th style="width:210px">上次执行</th>
+                  <th style="width:270px">操作</th>
+                </tr>
+              </thead>
+              <tbody id="cveSchedRows"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== 消息推送 ===== -->
+      <section class="pane" id="paneNotify" hidden>
+        <div class="page-head">
+          <div>
+            <h2>消息推送</h2>
+            <div class="page-sub muted small" id="notifySub">定时扫描发现重点资产/关键服务，或关联发现新漏洞时，自动推送到群机器人或邮箱</div>
+          </div>
+          <div class="page-actions">
+            <button class="btn ghost" id="notifyRefresh" data-write>刷新</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h3>通知渠道</h3>
+            <button class="btn ghost" id="chNew" data-write>新建渠道</button>
+          </div>
+          <div class="panel-body" id="chFormPanel" hidden>
+            <div class="field-row three">
+              <div>
+                <label class="field-label">渠道名称</label>
+                <input id="chName" placeholder="例如：SOC 值班群" autocomplete="off">
+              </div>
+              <div>
+                <label class="field-label">渠道类型</label>
+                <select id="chType">
+                  <option value="wecom">企业微信机器人</option>
+                  <option value="dingtalk">钉钉机器人</option>
+                  <option value="feishu">飞书机器人</option>
+                  <option value="teams">Microsoft Teams 群组</option>
+                  <option value="serverchan">微信 · Server酱</option>
+                  <option value="pushplus">微信 · PushPlus</option>
+                  <option value="webhook">通用 Webhook</option>
+                  <option value="email">邮件（SMTP）</option>
+                </select>
+              </div>
+              <div>
+                <label class="field-label">状态</label>
+                <label class="chk"><input type="checkbox" id="chEnabled" checked> 保存后启用</label>
+              </div>
+            </div>
+            <label class="field-label">Webhook 地址</label>
+            <input id="chUrl" placeholder="https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=..." autocomplete="off">
+            <label class="field-label">签名密钥（可选，留空则不签名）</label>
+            <input id="chSecret" placeholder="群机器人的加签 secret" autocomplete="off">
+            <div id="chRecipientsWrap" hidden>
+              <label class="field-label">收件人（多个用逗号分隔）</label>
+              <input id="chRecipients" placeholder="soc@example.com, ops@example.com" autocomplete="off">
+            </div>
+            <div id="chSmtpWrap" hidden>
+              <div class="smtp-grid">
+                <div>
+                  <label class="field-label">SMTP 服务器</label>
+                  <input id="smtpHost" placeholder="smtp.example.com" autocomplete="off">
+                </div>
+                <div>
+                  <label class="field-label">端口</label>
+                  <input id="smtpPort" type="number" value="25" placeholder="25 / 465 / 587">
+                </div>
+                <div>
+                  <label class="field-label">账号</label>
+                  <input id="smtpUser" placeholder="alert@example.com" autocomplete="off">
+                </div>
+                <div>
+                  <label class="field-label">密码</label>
+                  <input id="smtpPass" type="password" placeholder="邮箱密码 / 应用专用密码" autocomplete="new-password">
+                </div>
+                <div>
+                  <label class="field-label">发件人（可选）</label>
+                  <input id="smtpFrom" placeholder="留空则用账号" autocomplete="off">
+                </div>
+                <div>
+                  <label class="field-label">加密方式</label>
+                  <label class="chk"><input type="checkbox" id="smtpStarttls" checked> 使用 STARTTLS</label>
+                </div>
+              </div>
+              <span class="muted small">密码只保存在服务端；编辑时留空表示沿用原密码。端口 465 自动走隐式 TLS，587 等端口按下方 STARTTLS 选项处理。</span>
+            </div>
+            <div class="scan-actions">
+              <button class="btn primary" id="chSave" data-write>保存渠道</button>
+              <button class="btn ghost" id="chCancel">取消</button>
+              <button class="btn ghost" id="chTest" data-write>发送测试消息</button>
+              <span class="muted small" id="chTestResult"></span>
+            </div>
+            <div id="chErr" class="err"></div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:76px">状态</th>
+                  <th style="width:170px">名称</th>
+                  <th style="width:130px">类型</th>
+                  <th>地址 / 收件人</th>
+                  <th style="width:190px">最近测试</th>
+                  <th style="width:210px">操作</th>
+                </tr>
+              </thead>
+              <tbody id="chRows"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h3>推送规则</h3>
+            <button class="btn ghost" id="ruleNew" data-write>新建规则</button>
+          </div>
+          <div class="panel-body" id="ruleFormPanel" hidden>
+            <div class="field-row three">
+              <div>
+                <label class="field-label">规则名称</label>
+                <input id="ruleName" placeholder="例如：核心服务器新资产" autocomplete="off">
+              </div>
+              <div>
+                <label class="field-label">规则类型</label>
+                <select id="ruleKind">
+                  <option value="asset">新发现资产</option>
+                  <option value="vuln">新发现漏洞</option>
+                </select>
+              </div>
+              <div>
+                <label class="field-label">通知渠道</label>
+                <select id="ruleChannel"></select>
+              </div>
+            </div>
+
+            <label class="field-label">重点资产 / IP 范围（逗号分隔，支持 CIDR、通配符；留空 = 全部资产）</label>
+            <input id="ruleTargets" list="ipList" placeholder="192.168.1.0/24, 10.0.0.5, *.example.com" autocomplete="off">
+            <datalist id="ipList"></datalist>
+            <div class="pick-suggest" id="targetSuggest"></div>
+
+            <label class="field-label">关键服务 / 产品 / 端口（逗号分隔，纯数字按端口匹配；留空 = 全部服务）</label>
+            <input id="ruleServices" placeholder="nginx, ssh, https, 443, 8080" autocomplete="off">
+            <div class="pick-suggest" id="serviceSuggest"></div>
+
+            <div id="ruleAssetOnly">
+              <label class="field-label">发现事件</label>
+              <div class="field-row chk-row">
+                <label class="chk"><input type="checkbox" id="ruleEvHost" checked> 新主机</label>
+                <label class="chk"><input type="checkbox" id="ruleEvService" checked> 新服务 / 新端口</label>
+              </div>
+              <label class="field-label">限定扫描计划（可选，不选 = 全部计划）</label>
+              <div class="pick-suggest" id="ruleSchedSuggest"></div>
+            </div>
+
+            <div id="ruleVulnOnly" hidden>
+              <label class="field-label">漏洞级别（不选 = 全部级别）</label>
+              <div class="field-row chk-row" id="ruleSevs">
+                <label class="chk"><input type="checkbox" class="sev" value="critical"> 严重</label>
+                <label class="chk"><input type="checkbox" class="sev" value="high"> 高危</label>
+                <label class="chk"><input type="checkbox" class="sev" value="medium"> 中危</label>
+                <label class="chk"><input type="checkbox" class="sev" value="low"> 低危</label>
+              </div>
+              <div class="field-row chk-row">
+                <label class="chk"><input type="checkbox" id="ruleKevOnly"> 仅 KEV 在野利用</label>
+                <label class="chk"><input type="checkbox" id="ruleExploitOnly"> 仅有公开利用线索</label>
+              </div>
+              <label class="field-label">最低 CVSS（0 = 不限）</label>
+              <input type="number" id="ruleMinCvss" min="0" max="10" step="0.1" value="0">
+            </div>
+
+            <div class="field-row chk-row">
+              <label class="chk"><input type="checkbox" id="ruleEnabled" checked> 保存后启用</label>
+              <label class="chk"><input type="checkbox" id="ruleScheduleOnly" checked> 仅定时触发（手动扫描/手动关联不推送）</label>
+            </div>
+            <div class="scan-actions">
+              <button class="btn primary" id="ruleSave" data-write>保存规则</button>
+              <button class="btn ghost" id="ruleCancel">取消</button>
+              <button class="btn ghost" id="ruleTest" data-write>用示例数据测试</button>
+            </div>
+            <div id="ruleErr" class="err"></div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:76px">状态</th>
+                  <th style="width:150px">名称</th>
+                  <th style="width:100px">类型</th>
+                  <th style="width:140px">渠道</th>
+                  <th>筛选条件</th>
+                  <th style="width:100px">触发</th>
+                  <th style="width:230px">操作</th>
+                </tr>
+              </thead>
+              <tbody id="ruleRows"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h3>推送历史</h3>
+            <span class="muted small" id="histInfo">最近 50 条</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:160px">时间</th>
+                  <th style="width:150px">规则</th>
+                  <th style="width:140px">渠道</th>
+                  <th>消息标题</th>
+                  <th style="width:80px">状态</th>
+                  <th style="width:220px">说明</th>
+                </tr>
+              </thead>
+              <tbody id="histRows"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== 扫描历史 ===== -->
+      <section class="pane" id="paneHistory" hidden>
+        <div class="page-head">
+          <div>
+            <h2>扫描历史</h2>
+            <div class="page-sub muted small">每轮完整扫描结束后留下快照；点「趋势」跳到该轮所属计划的逐轮走势</div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>目标</th><th style="width:150px">端口集</th><th style="width:140px">来源</th><th style="width:150px">开始</th><th style="width:84px">状态</th><th style="width:130px">结果</th><th style="width:110px">趋势</th></tr></thead>
+              <tbody id="scanRows"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== 指纹库 ===== -->
+      <section class="pane" id="paneFinger" hidden>
+        <div class="page-head">
+          <div>
+            <h2>指纹库</h2>
+            <div class="page-sub muted small" id="fpSub">识别规则、端口映射与端口集清单 · 手动补充的规则下一轮扫描生效</div>
+          </div>
+          <div class="page-actions">
+            <button class="btn primary" id="fpAddToggle" data-write>+ 添加指纹</button>
+            <button class="btn ghost" id="fpReload">刷新</button>
+          </div>
+        </div>
+
+        <div class="fp-kpis" id="fpKpis"></div>
+
+        <div class="panel" id="fpForm" hidden>
+          <div class="panel-head">
+            <h3>添加自定义指纹</h3>
+            <span class="muted small">同 ID 会覆盖内置规则，方便修正误报</span>
+          </div>
+          <div class="panel-body">
+            <div class="field-row three">
+              <div>
+                <label class="field-label">类型</label>
+                <select id="fpKind">
+                  <option value="http">Web 指纹（页面 / 响应头 / Cookie）</option>
+                  <option value="service">服务 Banner 指纹</option>
+                </select>
+              </div>
+              <div>
+                <label class="field-label">规则 ID</label>
+                <input id="fpRuleId" placeholder="my-portal">
+              </div>
+              <div>
+                <label class="field-label">名称</label>
+                <input id="fpName" placeholder="内部 OA 门户">
+              </div>
+            </div>
+            <label class="field-label">分类 <span class="muted small">（Web 指纹默认 CMS，服务指纹默认 custom）</span></label>
+            <input id="fpCategory" placeholder="CMS / 自建系统 / middleware">
+
+            <div id="fpHttpFields">
+              <div class="field-row">
+                <div>
+                  <label class="field-label">响应体包含（任一，逗号分隔）</label>
+                  <input id="fpMatchBody" placeholder="oa.example.com, /static/oa/">
+                </div>
+                <div>
+                  <label class="field-label">标题包含（任一）</label>
+                  <input id="fpMatchTitle" placeholder="OA 办公系统">
+                </div>
+              </div>
+              <div class="field-row">
+                <div>
+                  <label class="field-label">响应头包含（任一，如 X-Powered-By: xx）</label>
+                  <input id="fpMatchHeader" placeholder="X-Powered-By: MyOA">
+                </div>
+                <div>
+                  <label class="field-label">Cookie 包含（任一）</label>
+                  <input id="fpMatchCookie" placeholder="oa_session">
+                </div>
+              </div>
+              <label class="field-label">版本正则（可选，第一个捕获组作为版本号）</label>
+              <input id="fpVersionRegex" placeholder="Version[ /:]([0-9.]+)">
+            </div>
+
+            <div id="fpSvcFields" hidden>
+              <div class="field-row">
+                <div>
+                  <label class="field-label">端口（逗号分隔，留空表示任意端口）</label>
+                  <input id="fpPorts" placeholder="8080,8443">
+                </div>
+                <div>
+                  <label class="field-label">Banner 包含（任一）</label>
+                  <input id="fpBannerContains" placeholder="MyService">
+                </div>
+              </div>
+              <label class="field-label">Banner 正则（可选，第一个捕获组作为版本号）</label>
+              <input id="fpBannerRegex" placeholder="MyService/([0-9.]+)">
+            </div>
+
+            <div class="scan-actions">
+              <button class="btn primary" id="fpSave" data-write>保存并生效</button>
+              <button class="btn ghost" id="fpCancel">取消</button>
+            </div>
+            <div id="fpError" class="err"></div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="toolbar">
+            <div class="fp-tabs" id="fpTabs">
+              <button class="ttab active" data-tab="http">Web 指纹 <b id="fpCntHttp">0</b></button>
+              <button class="ttab" data-tab="service">服务指纹 <b id="fpCntSvc">0</b></button>
+              <button class="ttab" data-tab="port">端口映射 <b id="fpCntPort">0</b></button>
+              <button class="ttab" data-tab="profile">端口集 <b id="fpCntProf">0</b></button>
+            </div>
+            <input id="fpSearch" class="search" placeholder="搜索名称 / ID / 端口 / 匹配内容…">
+          </div>
+          <div class="table-wrap">
+            <table class="fp-table">
+              <thead id="fpHead"></thead>
+              <tbody id="fpBody"></tbody>
+            </table>
+          </div>
+          <div class="fp-foot muted small" id="fpFoot"></div>
+        </div>
+      </section>
+
+      <!-- ===== 用户管理 ===== -->
+      <section class="pane" id="paneUsers" hidden>
+        <div class="page-head">
+          <h1>用户管理</h1>
+          <div class="head-actions">
+            <button class="btn ghost" id="userRefresh">刷新</button>
+          </div>
+        </div>
+
+        <div class="hint-box" id="userHint" hidden></div>
+
+        <div class="panel">
+          <div class="toolbar">
+            <div class="fp-form-head">新增账号</div>
+            <span class="muted small">角色：只读 = 只看不改；运维 = 可扫描、改指纹、管计划；管理员 = 再加账号管理</span>
+          </div>
+          <div class="field-row user-form">
+            <div>
+              <label class="field-label">用户名</label>
+              <input id="nuName" placeholder="字母 / 数字 / . - _，2-32 位" autocomplete="off">
+            </div>
+            <div>
+              <label class="field-label">口令</label>
+              <input id="nuPass" type="password" placeholder="至少 8 位，建议字母+数字" autocomplete="new-password">
+            </div>
+            <div>
+              <label class="field-label">角色</label>
+              <select id="nuRole"></select>
+            </div>
+            <div class="user-form-btn">
+              <button class="btn primary" id="nuAdd">创建账号</button>
+            </div>
+          </div>
+          <div id="nuErr" class="err"></div>
+        </div>
+
+        <div class="panel">
+          <div class="table-wrap">
+            <table class="user-table">
+              <thead>
+                <tr>
+                  <th style="width:190px">用户名</th>
+                  <th style="width:120px">角色</th>
+                  <th style="width:80px">状态</th>
+                  <th style="width:180px">最后登录</th>
+                  <th>创建时间</th>
+                  <th style="width:270px">操作</th>
+                </tr>
+              </thead>
+              <tbody id="userRows">
+                <tr><td colspan="6" class="empty">加载中…</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="toolbar">
+            <div class="fp-form-head">最近操作留痕</div>
+            <span class="muted small">登录成败、账号增删改、改密都会记一条</span>
+          </div>
+          <div class="table-wrap">
+            <table class="user-table">
+              <thead>
+                <tr>
+                  <th style="width:180px">时间</th>
+                  <th style="width:150px">账号</th>
+                  <th style="width:150px">动作</th>
+                  <th>对象</th>
+                  <th style="width:80px">结果</th>
+                  <th style="width:150px">来源 IP</th>
+                </tr>
+              </thead>
+              <tbody id="auditRows">
+                <tr><td colspan="6" class="empty">暂无记录</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- 修改口令 -->
+  <div id="pwdModal" class="overlay" hidden>
+    <div class="auth-box">
+      <h2 id="pwdTitle">修改口令</h2>
+      <p class="auth-note" id="pwdHint">改完其它终端上的登录会话会立即失效</p>
+      <div id="pwdOldBlock">
+        <input type="password" id="pwdOld" placeholder="当前口令" autocomplete="current-password">
+      </div>
+      <input type="password" id="pwdNew" placeholder="新口令（至少 8 位）" autocomplete="new-password">
+      <input type="password" id="pwdNew2" placeholder="再输一次新口令" autocomplete="new-password">
+      <div class="modal-actions">
+        <button class="btn primary" id="pwdSave">保存</button>
+        <button class="btn ghost" id="pwdCancel">取消</button>
+      </div>
+      <div id="pwdErr" class="err"></div>
+    </div>
+  </div>
+
+
+  <div id="detailDrawer" class="drawer" hidden>
+    <div class="drawer-head">
+      <h3 id="detailTitle">资产详情</h3>
+      <button class="btn ghost" id="closeDetail">关闭</button>
+    </div>
+    <div id="detailBody" class="drawer-body"></div>
+  </div>
+
+  <!-- 受影响资产：完整 IP 清单 -->
+  <div id="targetModal" class="overlay" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="targetTitle">
+      <div class="modal-head">
+        <div>
+          <div class="modal-title" id="targetTitle">受影响资产</div>
+          <div class="modal-sub" id="targetSub"></div>
+        </div>
+        <button class="btn ghost" id="targetClose">关闭</button>
+      </div>
+      <div class="modal-body">
+        <div id="targetSearchWrap" hidden>
+          <input id="targetSearch" class="modal-search" placeholder="筛选 IP 或端口…">
+        </div>
+        <div id="targetBody"></div>
+      </div>
+      <div class="modal-foot">
+        <span class="muted small" id="targetFootInfo"></span>
+        <button class="btn ghost" id="targetCopy">复制 IP 列表</button>
+        <button class="btn primary" id="targetDone">知道了</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

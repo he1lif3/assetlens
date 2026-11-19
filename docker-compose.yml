@@ -1,0 +1,33 @@
+# 服务器端只需拉取镜像 + 一个 compose 文件；所有配置可通过环境变量覆盖
+services:
+  assetlens:
+    # 换成你的 GHCR 地址；也可用环境变量 ASSETLENS_IMAGE 指定
+    image: ${ASSETLENS_IMAGE:-ghcr.io/your-github-username/assetlens:latest}
+    # 需要本地自行构建时，取消下面两行注释并执行 docker compose up -d --build
+    # build: .
+    container_name: assetlens
+    restart: unless-stopped
+    ports:
+      - "8766:8766"
+    environment:
+      # 首次启动若库里没有账号，可用它直接种一个管理员（建完即可清空这两行）
+      ASSETLENS_ADMIN_USER: "${ASSETLENS_ADMIN_USER:-}"
+      ASSETLENS_ADMIN_PASSWORD: "${ASSETLENS_ADMIN_PASSWORD:-}"
+      # HTTPS：1 = 同一个端口以 https 提供服务，自签证书首次启动自动生成
+      ASSETLENS_SSL: "${ASSETLENS_SSL:-0}"
+      # 用 IP / 域名访问时把地址写进来，生成的证书 SAN 才会包含它（否则报名称不匹配）
+      ASSETLENS_SSL_HOSTS: "${ASSETLENS_SSL_HOSTS:-}"
+      # 证书默认落在 /app/data/certs（随数据卷持久化），也可挂自己的正式证书：
+      # ASSETLENS_SSL_CERT: "/app/data/certs/server.crt"
+      # ASSETLENS_SSL_KEY:  "/app/data/certs/server.key"
+      ASSETLENS_CONCURRENCY: "${ASSETLENS_CONCURRENCY:-250}"
+      # ASSETLENS_DEFAULT_PROFILE: "common"
+      # ASSETLENS_CONNECT_TIMEOUT: "1.0"
+    volumes:
+      - assetlens-data:/app/data
+    # 若内网防火墙按源 IP 放行、容器 172.x 网段被拦，改用 host 网络
+    # （Linux 有效；启用时请删掉上面的 ports 段，直接由 8766 端口对外）
+    # network_mode: host
+
+volumes:
+  assetlens-data:

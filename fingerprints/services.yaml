@@ -1,0 +1,594 @@
+# 服务 Banner 指纹规则库
+- id: openssh
+  name: OpenSSH
+  product: OpenSSH
+  category: remote-access
+  ports: [22]
+  match:
+    banner_regex: '^SSH-2\.0-OpenSSH_([0-9][0-9.]*)'
+    banner_contains: []
+  version_group: 1
+  severity: info
+
+- id: dropbear
+  name: Dropbear
+  product: Dropbear
+  category: remote-access
+  ports: [22]
+  match:
+    banner_regex: '^SSH-2\.0-Dropbear_([0-9][0-9.]*)'
+    banner_contains: ["Dropbear"]
+  version_group: 1
+  severity: info
+
+- id: vsftpd
+  name: vsftpd
+  product: vsftpd
+  category: file-transfer
+  ports: [21]
+  match:
+    banner_regex: '220.*\(vsFTPd ([0-9.]+)\)'
+    banner_contains: ["vsFTPd"]
+  version_group: 1
+  severity: info
+
+- id: proftpd
+  name: ProFTPD
+  product: ProFTPD
+  category: file-transfer
+  ports: [21]
+  match:
+    banner_regex: 'ProFTPD ([0-9.]+)'
+    banner_contains: ["ProFTPD"]
+  version_group: 1
+  severity: info
+
+- id: filezilla-server
+  name: FileZilla Server
+  product: FileZilla Server
+  category: file-transfer
+  ports: [21]
+  match:
+    banner_regex: 'FileZilla Server ([0-9.]+)'
+    banner_contains: ["FileZilla Server"]
+  version_group: 1
+  severity: info
+
+- id: postfix
+  name: Postfix
+  product: Postfix
+  category: mail
+  ports: [25, 587, 465]
+  match:
+    banner_regex: '220.*Postfix'
+    banner_contains: ["Postfix"]
+  version_group: 1
+  severity: info
+
+- id: exim
+  name: Exim
+  product: Exim
+  category: mail
+  ports: [25, 587]
+  match:
+    banner_regex: '220.*Exim ([0-9.]+)'
+    banner_contains: ["Exim"]
+  version_group: 1
+  severity: info
+
+- id: sendmail
+  name: Sendmail
+  product: Sendmail
+  category: mail
+  ports: [25]
+  match:
+    banner_regex: '220.*Sendmail'
+    banner_contains: ["Sendmail", "ESMTP Sendmail"]
+  version_group: 1
+  severity: info
+
+- id: mailu
+  name: Mailu
+  product: Mailu
+  category: mail
+  ports: [25, 110, 143, 587, 993, 995]
+  match:
+    banner_regex: '220.*Mailu'
+    banner_contains: ["Mailu"]
+  version_group: 1
+  severity: info
+
+- id: apache-httpd
+  name: Apache HTTP Server
+  product: Apache httpd
+  category: web
+  ports: [80, 443, 8080, 8443]
+  match:
+    banner_regex: 'Apache/([0-9]+\.[0-9]+(?:\.[0-9]+)?)'
+    banner_contains: ["Apache"]
+  version_group: 1
+  severity: info
+
+- id: nginx
+  name: nginx
+  product: nginx
+  category: web
+  ports: [80, 443, 8080, 8443]
+  match:
+    banner_regex: 'nginx/([0-9]+\.[0-9]+(?:\.[0-9]+)?)'
+    banner_contains: ["nginx"]
+  version_group: 1
+  severity: info
+
+- id: iis
+  name: IIS
+  product: Microsoft IIS
+  category: web
+  ports: [80, 443, 8080, 8443]
+  match:
+    banner_regex: 'Microsoft-IIS/([0-9]+\.[0-9]+)'
+    banner_contains: ["Microsoft-IIS"]
+  version_group: 1
+  severity: info
+
+- id: mysql
+  name: MySQL
+  product: MySQL
+  category: database
+  ports: [3306, 3307]
+  match:
+    banner_regex: '^([0-9]+\.[0-9]+\.[0-9]+)'
+    banner_contains: ["mysql", "MySQL"]
+  version_group: 1
+  severity: info
+
+- id: mariadb
+  name: MariaDB
+  product: MariaDB
+  category: database
+  ports: [3306, 3307]
+  match:
+    banner_regex: 'MariaDB|([0-9]+\.[0-9]+\.[0-9]+)-MariaDB'
+    banner_contains: ["MariaDB"]
+  version_group: 1
+  severity: info
+
+- id: postgresql
+  name: PostgreSQL
+  product: PostgreSQL
+  category: database
+  ports: [5432, 5433]
+  match:
+    banner_regex: 'PostgreSQL ([0-9.]+)'
+    banner_contains: ["PostgreSQL"]
+  version_group: 1
+  severity: info
+
+- id: mssql
+  name: Microsoft SQL Server
+  product: SQL Server
+  category: database
+  ports: [1433, 1434]
+  match:
+    banner_regex: 'Microsoft SQL Server ([0-9.]+)'
+    banner_contains: ["SQL Server", "Microsoft SQL Server"]
+  version_group: 1
+  severity: info
+
+- id: oracle-listener
+  name: Oracle Listener
+  product: Oracle TNS Listener
+  category: database
+  ports: [1521, 1522]
+  match:
+    banner_regex: 'TNSLSNR for .* Version ([0-9.]+)'
+    banner_contains: ["TNSLSNR", "Oracle"]
+  version_group: 1
+  severity: info
+
+- id: redis
+  name: Redis
+  product: Redis
+  category: database
+  ports: [6379, 6380]
+  match:
+    banner_regex: 'redis_version:([0-9.]+)'
+    banner_contains: ["redis_version", "Redis"]
+  version_group: 1
+  severity: info
+
+- id: memcached
+  name: Memcached
+  product: memcached
+  category: database
+  ports: [11211]
+  match:
+    banner_regex: 'memcached ([0-9.]+)'
+    banner_contains: ["memcached"]
+  version_group: 1
+  severity: info
+
+- id: mongodb
+  name: MongoDB
+  product: MongoDB
+  category: database
+  ports: [27017, 27018, 27019]
+  match:
+    banner_regex: 'MongoDB server version: ([0-9.]+)'
+    banner_contains: ["MongoDB", "mongo"]
+  version_group: 1
+  severity: info
+
+- id: elasticsearch
+  name: Elasticsearch
+  product: Elasticsearch
+  category: database
+  ports: [9200, 9300]
+  match:
+    banner_regex: '"number" : "([0-9.]+)"'
+    banner_contains: ["Elasticsearch", "cluster_name", "lucene_version"]
+  version_group: 1
+  severity: info
+
+- id: rabbitmq
+  name: RabbitMQ
+  product: RabbitMQ
+  category: messaging
+  ports: [5672, 5671, 15672]
+  match:
+    banner_regex: 'RabbitMQ ([0-9.]+)'
+    banner_contains: ["RabbitMQ", "AMQP"]
+  version_group: 1
+  severity: info
+
+- id: kafka
+  name: Kafka
+  product: Apache Kafka
+  category: messaging
+  ports: [9092]
+  match:
+    banner_regex: 'kafka|Kafka'
+    banner_contains: ["kafka", "Kafka"]
+  version_group: 1
+  severity: info
+
+- id: zookeeper
+  name: Zookeeper
+  product: Apache ZooKeeper
+  category: messaging
+  ports: [2181, 2888, 3888]
+  match:
+    banner_regex: 'ZooKeeper|zookeeper'
+    banner_contains: ["ZooKeeper", "zookeeper"]
+  version_group: 1
+  severity: info
+
+- id: docker
+  name: Docker
+  product: Docker
+  category: other
+  ports: [2375, 2376]
+  match:
+    banner_regex: 'Docker/([0-9.]+)'
+    banner_contains: ["Docker", "docker"]
+  version_group: 1
+  severity: info
+
+- id: kubernetes
+  name: Kubernetes
+  product: Kubernetes
+  category: other
+  ports: [6443, 10250]
+  match:
+    banner_regex: 'kubernetes|Kubernetes'
+    banner_contains: ["Kubernetes", "kubernetes"]
+  version_group: 1
+  severity: info
+
+- id: smb
+  name: SMB
+  product: Server Message Block
+  category: file-transfer
+  ports: [445, 139]
+  match:
+    banner_regex: 'SMB'
+    banner_contains: ["SMB", "\x00\x00\x00\x00"]
+  version_group: 1
+  severity: info
+
+- id: rdp
+  name: RDP
+  product: Remote Desktop Protocol
+  category: remote-access
+  ports: [3389]
+  match:
+    banner_regex: '^\x03\x00'
+    banner_contains: []
+  version_group: 1
+  severity: info
+
+- id: vnc
+  name: VNC
+  product: VNC
+  category: remote-access
+  ports: [5900, 5901, 5902, 5903, 5904, 5905, 5906, 5907, 5908, 5909, 5910]
+  match:
+    banner_regex: '^RFB ([0-9.]+)'
+    banner_contains: ["RFB"]
+  version_group: 1
+  severity: info
+
+- id: telnet
+  name: Telnet
+  product: Telnet
+  category: remote-access
+  ports: [23]
+  match:
+    banner_regex: 'login:|Password:|username:'
+    banner_contains: ["login:", "Password", "Welcome"]
+  version_group: 1
+  severity: info
+
+- id: smtp
+  name: SMTP
+  product: SMTP Server
+  category: mail
+  ports: [25, 587, 465]
+  match:
+    banner_regex: '^220 .*SMTP|220 .*ESMTP'
+    banner_contains: ["SMTP", "ESMTP", "220"]
+  version_group: 1
+  severity: info
+
+- id: pop3
+  name: POP3
+  product: POP3 Server
+  category: mail
+  ports: [110, 995]
+  match:
+    banner_regex: '^\+OK.*POP3|\+OK.*ready'
+    banner_contains: ["POP3", "+OK"]
+  version_group: 1
+  severity: info
+
+- id: imap
+  name: IMAP
+  product: IMAP Server
+  category: mail
+  ports: [143, 993]
+  match:
+    banner_regex: '^\* OK.*IMAP|\* OK.* ready'
+    banner_contains: ["IMAP", "* OK"]
+  version_group: 1
+  severity: info
+
+- id: bind-dns
+  name: BIND DNS
+  product: ISC BIND
+  category: network
+  ports: [53]
+  match:
+    banner_regex: 'BIND ([0-9.]+)'
+    banner_contains: ["BIND", "ISC BIND"]
+  version_group: 1
+  severity: info
+
+- id: ntp
+  name: NTP
+  product: NTP Server
+  category: network
+  ports: [123]
+  match:
+    banner_regex: 'ntp|NTP'
+    banner_contains: ["ntp", "NTP"]
+  version_group: 1
+  severity: info
+
+- id: snmp
+  name: SNMP
+  product: SNMP Agent
+  category: network
+  ports: [161, 162]
+  match:
+    banner_regex: 'SNMP|snmp'
+    banner_contains: ["SNMP", "public", "private"]
+  version_group: 1
+  severity: info
+
+- id: ldap
+  name: LDAP
+  product: LDAP Server
+  category: directory
+  ports: [389, 636, 3268, 3269]
+  match:
+    banner_regex: 'ldap|LDAP'
+    banner_contains: ["ldap", "LDAP", "OpenLDAP"]
+  version_group: 1
+  severity: info
+
+- id: squid
+  name: Squid
+  product: Squid Proxy
+  category: network
+  ports: [3128, 8080]
+  match:
+    banner_regex: 'Squid/([0-9.]+)'
+    banner_contains: ["Squid"]
+  version_group: 1
+  severity: info
+
+- id: openvpn
+  name: OpenVPN
+  product: OpenVPN
+  category: network
+  ports: [1194]
+  match:
+    banner_regex: 'OpenVPN'
+    banner_contains: ["OpenVPN"]
+  version_group: 1
+  severity: info
+
+- id: wireguard
+  name: WireGuard
+  product: WireGuard
+  category: network
+  ports: [51820]
+  match:
+    banner_regex: 'WireGuard'
+    banner_contains: ["WireGuard", "wireguard"]
+  version_group: 1
+  severity: info
+
+- id: ipp-cups
+  name: IPP/CUPS
+  product: CUPS
+  category: network
+  ports: [631, 515, 9100]
+  match:
+    banner_regex: 'CUPS/([0-9.]+)'
+    banner_contains: ["CUPS", "IPP"]
+  version_group: 1
+  severity: info
+
+- id: nfs
+  name: NFS
+  product: Network File System
+  category: file-transfer
+  ports: [2049, 111]
+  match:
+    banner_regex: 'NFS'
+    banner_contains: ["NFS", "nfs"]
+  version_group: 1
+  severity: info
+
+- id: rsync
+  name: rsync
+  product: rsync
+  category: file-transfer
+  ports: [873]
+  match:
+    banner_regex: '@RSYNCD: ([0-9.]+)'
+    banner_contains: ["@RSYNCD"]
+  version_group: 1
+  severity: info
+
+- id: java-rmi
+  name: Java RMI
+  product: Java RMI
+  category: other
+  ports: [1099]
+  match:
+    banner_regex: 'RMI|rmi'
+    banner_contains: ["RMI", "java.rmi", "UnicastRef"]
+  version_group: 1
+  severity: info
+
+- id: rmi-registry
+  name: RMI Registry
+  product: Java RMI Registry
+  category: other
+  ports: [1099]
+  match:
+    banner_regex: 'Registry|registry'
+    banner_contains: ["Registry", "java.rmi.registry"]
+  version_group: 1
+  severity: info
+
+- id: activemq
+  name: ActiveMQ
+  product: Apache ActiveMQ
+  category: messaging
+  ports: [61616, 8161]
+  match:
+    banner_regex: 'ActiveMQ ([0-9.]+)'
+    banner_contains: ["ActiveMQ", "ActiveMQ"]
+  version_group: 1
+  severity: info
+
+- id: ftp
+  name: FTP
+  product: FTP Server
+  category: file-transfer
+  ports: [21, 990]
+  match:
+    banner_regex: '^220 .*FTP|220 .*ready'
+    banner_contains: ["FTP", "220"]
+  version_group: 1
+  severity: info
+
+- id: tftp
+  name: TFTP
+  product: TFTP Server
+  category: file-transfer
+  ports: [69]
+  match:
+    banner_regex: 'TFTP|tftp'
+    banner_contains: ["TFTP", "tftp"]
+  version_group: 1
+  severity: info
+
+- id: snmp-trap
+  name: SNMP Trap
+  product: SNMP Trap Receiver
+  category: network
+  ports: [162]
+  match:
+    banner_regex: 'SNMP-TRAP|SNMP Trap'
+    banner_contains: ["Trap", "SNMP"]
+  version_group: 1
+  severity: info
+
+- id: cisco-ios
+  name: Cisco IOS
+  product: Cisco IOS
+  category: network
+  ports: [22, 23]
+  match:
+    banner_regex: 'Cisco IOS Software.*Version ([0-9.]+)'
+    banner_contains: ["Cisco IOS", "IOS Software", "cisco"]
+  version_group: 1
+  severity: info
+
+- id: huawei-vrp
+  name: Huawei VRP
+  product: Huawei VRP
+  category: network
+  ports: [22, 23]
+  match:
+    banner_regex: 'Huawei Versatile Routing Platform.*Version ([0-9.]+)'
+    banner_contains: ["Huawei", "VRP", "Versatile Routing"]
+  version_group: 1
+  severity: info
+
+- id: routeros
+  name: RouterOS
+  product: MikroTik RouterOS
+  category: network
+  ports: [22, 23, 8291, 8728, 8729]
+  match:
+    banner_regex: 'RouterOS|MikroTik'
+    banner_contains: ["RouterOS", "MikroTik"]
+  version_group: 1
+  severity: info
+
+- id: websocket
+  name: WebSocket
+  product: WebSocket
+  category: other
+  ports: [80, 443, 8080, 8443]
+  match:
+    banner_regex: '101 Switching Protocols'
+    banner_contains: ["websocket", "101 Switching Protocols", "Upgrade: websocket"]
+  version_group: 1
+  severity: info
+
+- id: grpc
+  name: gRPC
+  product: gRPC
+  category: other
+  ports: [80, 443, 50051]
+  match:
+    banner_regex: 'application/grpc'
+    banner_contains: ["application/grpc", "grpc"]
+  version_group: 1
+  severity: info

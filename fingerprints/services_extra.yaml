@@ -1,0 +1,356 @@
+# 服务指纹补充与修正（后加载，同名 id 会覆盖 services.yaml 中的内置规则）
+# 说明：MySQL / SMB / RDP / Redis / PostgreSQL 的握手包是二进制，
+# 由 assetlens/probes.py 结构化解析成可读文本后再交给这里匹配。
+
+- id: smb
+  name: SMB
+  product: SMB
+  category: file-sharing
+  ports: [445, 139]
+  match:
+    banner_regex: 'SMB ([0-9]+\.[0-9]+(?:\.[0-9]+)?|1\.0) Negotiate'
+    banner_contains: ["SMB Negotiate", "SMB "]
+  version_group: 1
+  severity: info
+
+- id: mysql
+  name: MySQL
+  product: MySQL
+  category: database
+  ports: [3306, 3307, 33060]
+  match:
+    banner_regex: 'MySQL ([0-9]+\.[0-9]+\.[0-9]+)'
+    banner_contains: ["MySQL", "caching_sha2_password", "mysql_native_password"]
+  version_group: 1
+  severity: info
+
+- id: mariadb
+  name: MariaDB
+  product: MariaDB
+  category: database
+  ports: [3306, 3307]
+  match:
+    banner_regex: 'MariaDB ([0-9]+\.[0-9]+\.[0-9]+)'
+    banner_contains: ["MariaDB"]
+  version_group: 1
+  severity: info
+
+- id: percona
+  name: Percona Server
+  product: Percona Server
+  category: database
+  ports: [3306, 3307]
+  match:
+    banner_contains: ["Percona", "percona"]
+  severity: info
+
+- id: tidb
+  name: TiDB
+  product: TiDB
+  category: database
+  ports: [3306, 4000]
+  match:
+    banner_contains: ["TiDB", "tidb"]
+  severity: info
+
+- id: proxysql
+  name: ProxySQL
+  product: ProxySQL
+  category: database
+  ports: [6032, 6033, 3306]
+  match:
+    banner_contains: ["ProxySQL", "proxysql"]
+  severity: info
+
+- id: mysqlx
+  name: MySQL X Protocol
+  product: MySQL X
+  category: database
+  ports: [33060]
+  match:
+    banner_contains: ["mysqlx", "MySQL X"]
+  severity: info
+
+- id: rdp
+  name: Microsoft RDP
+  product: Microsoft RDP
+  category: remote-access
+  ports: [3389]
+  match:
+    banner_regex: 'Microsoft RDP X\.224[^\n]*'
+    banner_contains: ["Microsoft RDP", "X.224"]
+  version_group: 0
+  severity: info
+
+- id: redis
+  name: Redis
+  product: Redis
+  category: database
+  ports: [6379, 6380]
+  match:
+    banner_regex: 'Redis ([0-9][0-9.]*) INFO'
+    banner_contains: ["redis_version", "Redis INFO", "NOAUTH"]
+  version_group: 1
+  severity: info
+
+- id: redis-sentinel
+  name: Redis Sentinel
+  product: Redis Sentinel
+  category: database
+  ports: [26379, 26380]
+  match:
+    banner_contains: ["redis_mode:sentinel", "sentinel_masters"]
+  severity: info
+
+- id: mongodb
+  name: MongoDB
+  product: MongoDB
+  category: database
+  ports: [27017, 27018, 27019]
+  match:
+    banner_regex: 'MongoDB ([0-9]+\.[0-9]+\.[0-9]+)'
+    banner_contains: ["MongoDB", "isMaster", "helloOk"]
+  version_group: 1
+  severity: info
+
+- id: postgresql
+  name: PostgreSQL
+  product: PostgreSQL
+  category: database
+  ports: [5432, 5433]
+  match:
+    banner_contains: ["PostgreSQL SSLRequest", "PostgreSQL"]
+  severity: info
+
+- id: vnc
+  name: VNC / RFB
+  product: VNC
+  category: remote-access
+  ports: [5900, 5901, 5902, 5903, 5800]
+  match:
+    banner_regex: 'VNC RFB ([0-9]+\.[0-9]+)'
+    banner_contains: ["RFB ", "VNC RFB"]
+  version_group: 1
+  severity: info
+
+- id: telnet
+  name: Telnet
+  product: Telnet
+  category: remote-access
+  ports: [23, 2323]
+  match:
+    banner_contains: ["Telnet 协商响应", "login:", "Welcome to"]
+  severity: medium
+
+- id: clickhouse
+  name: ClickHouse
+  product: ClickHouse
+  category: database
+  ports: [8123, 9000, 9009]
+  match:
+    banner_contains: ["ClickHouse", "clickhouse"]
+  severity: info
+
+- id: influxdb
+  name: InfluxDB
+  product: InfluxDB
+  category: database
+  ports: [8086, 8088]
+  match:
+    banner_contains: ["InfluxDB", "X-Influxdb-Version"]
+  severity: info
+
+- id: couchdb
+  name: Apache CouchDB
+  product: CouchDB
+  category: database
+  ports: [5984, 6984]
+  match:
+    banner_contains: ["CouchDB", "couchdb"]
+  severity: info
+
+- id: neo4j
+  name: Neo4j
+  product: Neo4j
+  category: database
+  ports: [7474, 7687]
+  match:
+    banner_contains: ["Neo4j", "neo4j"]
+  severity: info
+
+- id: db2
+  name: IBM DB2
+  product: IBM DB2
+  category: database
+  ports: [50000, 50001]
+  match:
+    banner_contains: ["DB2", "SQLETON"]
+  severity: info
+
+- id: sybase
+  name: SAP Sybase ASE
+  product: Sybase ASE
+  category: database
+  ports: [5000, 4100]
+  match:
+    banner_contains: ["Sybase", "Adaptive Server"]
+  severity: info
+
+- id: oracle-tns
+  name: Oracle TNS Listener
+  product: Oracle TNS
+  category: database
+  ports: [1521, 1522, 2483, 2484]
+  match:
+    banner_contains: ["TNS", "Oracle", "(DESCRIPTION="]
+  severity: info
+
+- id: etcd
+  name: etcd
+  product: etcd
+  category: messaging
+  ports: [2379, 2380]
+  match:
+    banner_contains: ["etcd", "etcdserver"]
+  severity: info
+
+- id: consul
+  name: HashiCorp Consul
+  product: Consul
+  category: messaging
+  ports: [8500, 8300, 8301, 8302]
+  match:
+    banner_contains: ["Consul", "consul"]
+  severity: info
+
+- id: vault
+  name: HashiCorp Vault
+  product: Vault
+  category: security
+  ports: [8200]
+  match:
+    banner_contains: ["Vault", "vault"]
+  severity: info
+
+- id: nats
+  name: NATS
+  product: NATS
+  category: messaging
+  ports: [4222, 6222, 8222]
+  match:
+    banner_regex: 'INFO \{"server_id"[^\n]*'
+    banner_contains: ["NATS", "server_id"]
+  version_group: 0
+  severity: info
+
+- id: ibm-mq
+  name: IBM MQ
+  product: IBM MQ
+  category: messaging
+  ports: [1414]
+  match:
+    banner_contains: ["MQ", "WebSphere MQ"]
+  severity: info
+
+- id: haproxy
+  name: HAProxy
+  product: HAProxy
+  category: network
+  ports: [1080, 8404, 1936]
+  match:
+    banner_contains: ["HAProxy", "haproxy"]
+  severity: info
+
+- id: sip
+  name: SIP
+  product: SIP
+  category: network
+  ports: [5060, 5061]
+  match:
+    banner_contains: ["SIP/2.0", "User-Agent: Asterisk", "Asterisk PBX"]
+  severity: info
+
+- id: rtsp
+  name: RTSP
+  product: RTSP
+  category: iot
+  ports: [554, 8554]
+  match:
+    banner_regex: 'RTSP/1\.0[^\n]*'
+    banner_contains: ["RTSP/1.0"]
+  version_group: 0
+  severity: info
+
+- id: modbus
+  name: Modbus TCP
+  product: Modbus
+  category: iot
+  ports: [502]
+  match:
+    banner_contains: ["Modbus", "modbus"]
+  severity: medium
+
+- id: s7comm
+  name: Siemens S7comm
+  product: Siemens S7
+  category: iot
+  ports: [102]
+  match:
+    banner_contains: ["S7", "Siemens"]
+  severity: medium
+
+- id: opc-ua
+  name: OPC UA
+  product: OPC UA
+  category: iot
+  ports: [4840, 4843]
+  match:
+    banner_contains: ["OPC", "opc.tcp"]
+  severity: medium
+
+- id: ipp-cups
+  name: CUPS / IPP
+  product: CUPS
+  category: network
+  ports: [631, 9100]
+  match:
+    banner_contains: ["IPP/", "CUPS", "Printer"]
+  severity: info
+
+- id: rsync
+  name: rsync daemon
+  product: rsync
+  category: file-transfer
+  ports: [873]
+  match:
+    banner_regex: '@RSYNCD: ([0-9]+\.[0-9]+)'
+    banner_contains: ["@RSYNCD:"]
+  version_group: 1
+  severity: info
+
+- id: docker-api
+  name: Docker Engine API
+  product: Docker Engine
+  category: devops
+  ports: [2375, 2376]
+  match:
+    banner_contains: ["Docker", "Api-Version", "docker"]
+  severity: high
+
+- id: kubelet
+  name: Kubernetes Kubelet
+  product: Kubelet
+  category: devops
+  ports: [10250, 10255]
+  match:
+    banner_contains: ["kubelet", "Kubernetes"]
+  severity: high
+
+- id: smb1-note
+  name: SMBv1 Legacy
+  product: SMBv1
+  category: file-sharing
+  ports: [445]
+  match:
+    banner_contains: ["SMB 1.0 Negotiate", "旧版协议"]
+  severity: high

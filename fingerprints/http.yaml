@@ -1,0 +1,768 @@
+# Web 应用指纹规则库
+- id: dedecms
+  name: 织梦DedeCMS
+  category: CMS
+  match:
+    body_any: ["dedecms", "/plus/", "DedeCMS"]
+    title_any: ["DedeCMS"]
+  version_regex: 'DedeCMS V?([0-9]+\.[0-9]+)'
+  severity: info
+
+- id: discuz
+  name: Discuz
+  category: CMS
+  match:
+    body_any: ["discuz", "Discuz!", "Discuz"]
+    cookie_any: ["discuz"]
+  version_regex: 'Discuz!? ([0-9]+\.[0-9]+)'
+  severity: info
+
+- id: phpcms
+  name: PHPCMS
+  category: CMS
+  match:
+    body_any: ["phpcms", "phpsso"]
+    header_any: ["X-Powered-By: phpcms"]
+    title_any: ["PHPCMS"]
+  version_regex: 'v?([0-9]+\.[0-9]+(?:\.[0-9]+)?)'
+  severity: info
+
+- id: empirecms
+  name: 帝国CMS
+  category: CMS
+  match:
+    body_any: ["empirecms", "帝国CMS", "/e/enews/"]
+  severity: info
+
+- id: pageadmin
+  name: PageAdmin
+  category: CMS
+  match:
+    body_any: ["pageadmin", "PageAdmin"]
+    cookie_any: ["PageAdmin"]
+  severity: info
+
+- id: cmseasy
+  name: CmsEasy
+  category: CMS
+  match:
+    body_any: ["cmseasy", "CmsEasy"]
+  severity: info
+
+- id: metinfo
+  name: MetInfo
+  category: CMS
+  match:
+    body_any: ["metinfo", "MetInfo", "MetInfo"]
+    title_any: ["MetInfo"]
+  severity: info
+
+- id: kingcms
+  name: Kingcms
+  category: CMS
+  match:
+    body_any: ["kingcms", "KingCMS"]
+  severity: info
+
+- id: aspcms
+  name: aspCMS
+  category: CMS
+  match:
+    body_any: ["aspcms", "aspCMS"]
+  severity: info
+
+- id: ecshop
+  name: Ecshop
+  category: CMS
+  match:
+    body_any: ["ecshop", "ECSHOP"]
+    cookie_any: ["ECSHOP"]
+  severity: info
+
+- id: wordpress
+  name: WordPress
+  category: CMS
+  match:
+    body_any: ["wp-content", "wp-includes", "wordpress"]
+    cookie_any: ["wordpress"]
+    header_any: ["X-Powered-By: WordPress"]
+  version_regex: 'WordPress ([0-9]+\.[0-9]+(?:\.[0-9]+)?)'
+  severity: info
+
+- id: joomla
+  name: Joomla
+  category: CMS
+  match:
+    body_any: ["joomla", "/media/jui/", "Joomla!"]
+    header_any: ["X-Content-Drivenby: Joomla"]
+  version_regex: 'Joomla!? ([0-9]+\.[0-9]+)'
+  severity: info
+
+- id: drupal
+  name: Drupal
+  category: CMS
+  match:
+    body_any: ["drupal", "sites/all", "Drupal"]
+    header_any: ["X-Drupal-Cache"]
+  version_regex: 'Drupal ([0-9]+\.[0-9]+)'
+  severity: info
+
+- id: typecho
+  name: Typecho
+  category: CMS
+  match:
+    body_any: ["typecho", "Typecho"]
+  version_regex: 'Typecho ([0-9]+\.[0-9]+)'
+  severity: info
+
+- id: hexo
+  name: Hexo
+  category: CMS
+  match:
+    body_any: ["hexo", "Powered by Hexo"]
+  severity: info
+
+- id: halo
+  name: Halo
+  category: CMS
+  match:
+    body_any: ["halo", "Halo", "/halo/"]
+    title_any: ["Halo"]
+  severity: info
+
+- id: ecology
+  name: 泛微e-cology
+  category: OA
+  match:
+    body_any: ["e-cology", "ecology", "weaver", "泛微"]
+    title_any: ["泛微", "e-cology"]
+  severity: info
+
+- id: weaver-eoffice
+  name: 泛微E-Office
+  category: OA
+  match:
+    body_any: ["eoffice", "E-Office", "weaver"]
+    title_any: ["E-Office"]
+  severity: info
+
+- id: seeyon
+  name: 致远Seeyon
+  category: OA
+  match:
+    body_any: ["seeyon", "Seeyon", "致远", "A8"]
+    title_any: ["致远", "Seeyon"]
+  severity: info
+
+- id: ufnc
+  name: 用友NC
+  category: OA
+  match:
+    body_any: ["ufida", "用友", "/nc/", "NC6"]
+    title_any: ["用友", "NC"]
+  severity: info
+
+- id: ufida-u8
+  name: 用友UFIDA
+  category: OA
+  match:
+    body_any: ["ufida", "U8", "用友U8"]
+  severity: info
+
+- id: kingdee
+  name: 金蝶
+  category: OA
+  match:
+    body_any: ["kingdee", "金蝶", "k3cloud", "Kingdee"]
+    title_any: ["金蝶"]
+  severity: info
+
+- id: tongdaoa
+  name: 通达OA
+  category: OA
+  match:
+    body_any: ["tongda", "通达OA", "/module/", "Tongda"]
+    title_any: ["通达"]
+  severity: info
+
+- id: landray
+  name: 蓝凌Landray
+  category: OA
+  match:
+    body_any: ["landray", "蓝凌", "kmss", "Landray"]
+    title_any: ["蓝凌"]
+  severity: info
+
+- id: inspur
+  name: 浪潮
+  category: OA
+  match:
+    body_any: ["inspur", "浪潮", "inspurOA"]
+    title_any: ["浪潮"]
+  severity: info
+
+- id: completeness
+  name: Completeness
+  category: OA
+  match:
+    body_any: ["completeness", "Completeness"]
+  severity: info
+
+- id: redmine
+  name: Redmine
+  category: OA
+  match:
+    body_any: ["redmine", "Redmine"]
+    title_any: ["Redmine"]
+  severity: info
+
+- id: zentao
+  name: 禅道ZenTao
+  category: OA
+  match:
+    body_any: ["zentao", "禅道", "zentaopms"]
+    cookie_any: ["zentaosid"]
+    title_any: ["禅道"]
+  severity: info
+
+- id: jira
+  name: JIRA
+  category: OA
+  match:
+    body_any: ["jira", "atlassian", "JIRA"]
+    cookie_any: ["JSESSIONID"]
+    title_any: ["JIRA"]
+  version_regex: 'JIRA ([0-9]+\.[0-9]+)'
+  severity: info
+
+- id: confluence
+  name: Confluence
+  category: OA
+  match:
+    body_any: ["confluence", "atlassian", "Confluence"]
+    title_any: ["Confluence"]
+  version_regex: 'Confluence ([0-9]+\.[0-9]+)'
+  severity: info
+
+- id: tomcat
+  name: Apache Tomcat
+  category: Middleware
+  match:
+    body_any: ["Apache Tomcat", "Tomcat"]
+    header_any: ["Server: Apache-Coyote", "X-Powered-By: JSP"]
+    title_any: ["Apache Tomcat"]
+  version_regex: 'Apache Tomcat/([0-9]+\.[0-9]+(?:\.[0-9]+)?)'
+  severity: info
+
+- id: springboot
+  name: Spring Boot
+  category: Framework
+  match:
+    body_any: ["Whitelabel Error Page", "springframework", "Spring Boot"]
+    header_any: ["X-Application-Context"]
+  severity: info
+
+- id: nginx
+  name: nginx
+  category: WebServer
+  match:
+    header_any: ["Server: nginx"]
+    body_any: ["nginx"]
+  version_regex: 'nginx/([0-9]+\.[0-9]+(?:\.[0-9]+)?)'
+  severity: info
+
+- id: apache-httpd
+  name: Apache HTTP Server
+  category: WebServer
+  match:
+    header_any: ["Server: Apache"]
+    body_any: ["Apache HTTP Server", "Apache/2"]
+  version_regex: 'Apache/([0-9]+\.[0-9]+(?:\.[0-9]+)?)'
+  severity: info
+
+- id: iis
+  name: IIS
+  category: WebServer
+  match:
+    header_any: ["Server: Microsoft-IIS"]
+    body_any: ["IIS Windows Server", "Microsoft-IIS"]
+  version_regex: 'Microsoft-IIS/([0-9]+\.[0-9]+)'
+  severity: info
+
+- id: jboss
+  name: JBoss/WildFly
+  category: Middleware
+  match:
+    body_any: ["jboss", "wildfly", "JBoss", "WildFly"]
+    title_any: ["JBoss", "WildFly"]
+  severity: info
+
+- id: weblogic
+  name: WebLogic
+  category: Middleware
+  match:
+    body_any: ["weblogic", "WebLogic", "WLS"]
+    header_any: ["Server: WebLogic"]
+    title_any: ["WebLogic Server"]
+  severity: info
+
+- id: websphere
+  name: WebSphere
+  category: Middleware
+  match:
+    body_any: ["websphere", "WebSphere", "IBM WebSphere"]
+    header_any: ["Server: WebSphere"]
+  severity: info
+
+- id: jetty
+  name: Jetty
+  category: Middleware
+  match:
+    header_any: ["Server: Jetty"]
+    body_any: ["jetty", "Jetty"]
+  version_regex: 'Jetty/([0-9]+\.[0-9]+)'
+  severity: info
+
+- id: netty
+  name: Netty
+  category: Framework
+  match:
+    header_any: ["Server: Netty"]
+    body_any: ["netty", "Netty"]
+  severity: info
+
+- id: nodejs
+  name: Node.js
+  category: Framework
+  match:
+    header_any: ["X-Powered-By: Express"]
+    body_any: ["nodejs", "Node.js"]
+  severity: info
+
+- id: express
+  name: Express
+  category: Framework
+  match:
+    header_any: ["X-Powered-By: Express"]
+    body_any: ["express", "Express"]
+  severity: info
+
+- id: django
+  name: Django
+  category: Framework
+  match:
+    body_any: ["django", "csrfmiddlewaretoken", "Django"]
+    cookie_any: ["csrftoken"]
+  version_regex: 'Django ([0-9]+\.[0-9]+)'
+  severity: info
+
+- id: flask
+  name: Flask
+  category: Framework
+  match:
+    header_any: ["Server: Werkzeug"]
+    body_any: ["flask", "Flask", "Werkzeug"]
+  severity: info
+
+- id: laravel
+  name: Laravel
+  category: Framework
+  match:
+    body_any: ["laravel", "Laravel"]
+    cookie_any: ["laravel_session"]
+  version_regex: 'Laravel v?([0-9]+\.[0-9]+)'
+  severity: info
+
+- id: thinkphp
+  name: ThinkPHP
+  category: Framework
+  match:
+    body_any: ["thinkphp", "ThinkPHP", "ThinkPHP"]
+  version_regex: 'ThinkPHP ([0-9]+\.[0-9]+)'
+  severity: medium
+
+- id: yii
+  name: Yii
+  category: Framework
+  match:
+    body_any: ["yii", "Yii Framework", "yiisoft"]
+  severity: info
+
+- id: aspnet
+  name: ASP.NET
+  category: Framework
+  match:
+    header_any: ["X-AspNet-Version", "X-Powered-By: ASP.NET"]
+    body_any: ["ASP.NET", "__VIEWSTATE"]
+  version_regex: 'X-AspNet-Version: ([0-9]+\.[0-9]+)'
+  severity: info
+
+- id: php
+  name: PHP
+  category: Framework
+  match:
+    header_any: ["X-Powered-By: PHP"]
+    body_any: ["PHP"]
+  version_regex: 'X-Powered-By: PHP/([0-9]+\.[0-9]+)'
+  severity: info
+
+- id: sangfor
+  name: 深信服
+  category: Device
+  match:
+    body_any: ["sangfor", "深信服", "SANGFOR"]
+    title_any: ["深信服", "SANGFOR"]
+  severity: info
+
+- id: qianxin
+  name: 奇安信
+  category: Device
+  match:
+    body_any: ["qianxin", "奇安信", "360", "Qi-AnXin"]
+  severity: info
+
+- id: nsfocus
+  name: 绿盟
+  category: Device
+  match:
+    body_any: ["nsfocus", "绿盟", "NSFOCUS"]
+  severity: info
+
+- id: venustech
+  name: 启明星辰
+  category: Device
+  match:
+    body_any: ["venustech", "启明星辰", "VenusTech"]
+  severity: info
+
+- id: topsec
+  name: 天融信
+  category: Device
+  match:
+    body_any: ["topsec", "天融信", "Topsec"]
+  severity: info
+
+- id: huawei
+  name: 华为
+  category: Device
+  match:
+    body_any: ["huawei", "华为", "Huawei"]
+    title_any: ["HUAWEI", "华为"]
+  severity: info
+
+- id: h3c
+  name: H3C
+  category: Device
+  match:
+    body_any: ["h3c", "H3C", "Comware"]
+  severity: info
+
+- id: ruijie
+  name: 锐捷
+  category: Device
+  match:
+    body_any: ["ruijie", "锐捷", "Ruijie"]
+  severity: info
+
+- id: tplink
+  name: TP-Link
+  category: Device
+  match:
+    body_any: ["tp-link", "TP-LINK", "tplink"]
+    title_any: ["TP-LINK"]
+  severity: info
+
+- id: dlink
+  name: D-Link
+  category: Device
+  match:
+    body_any: ["dlink", "D-Link", "D-Link"]
+    title_any: ["D-Link"]
+  severity: info
+
+- id: cisco
+  name: Cisco
+  category: Device
+  match:
+    body_any: ["cisco", "Cisco", "Cisco IOS"]
+    title_any: ["Cisco"]
+  severity: info
+
+- id: juniper
+  name: Juniper
+  category: Device
+  match:
+    body_any: ["juniper", "Juniper", "Junos"]
+  severity: info
+
+- id: f5-bigip
+  name: F5 BIG-IP
+  category: Device
+  match:
+    body_any: ["BIG-IP", "F5 Networks", "bigip"]
+    header_any: ["Server: BIG-IP"]
+    title_any: ["BIG-IP"]
+  severity: info
+
+- id: citrix
+  name: Citrix
+  category: Device
+  match:
+    body_any: ["citrix", "Citrix", "NetScaler"]
+    header_any: ["Server: NetScaler"]
+  severity: info
+
+- id: vmware-esxi
+  name: VMware ESXi
+  category: Device
+  match:
+    body_any: ["VMware ESXi", "ESXi", "VMware"]
+    title_any: ["VMware ESXi"]
+  severity: info
+
+- id: vmware-vcenter
+  name: VMware vCenter
+  category: Device
+  match:
+    body_any: ["vCenter", "VMware VirtualCenter", "vsphere"]
+    title_any: ["vCenter"]
+  severity: info
+
+- id: routeros
+  name: RouterOS
+  category: Device
+  match:
+    body_any: ["RouterOS", "MikroTik", "routeros"]
+  severity: info
+
+- id: synology
+  name: 群晖Synology
+  category: Device
+  match:
+    body_any: ["synology", "Synology", "DiskStation"]
+    title_any: ["Synology", "DSM"]
+  severity: info
+
+- id: qnap
+  name: 威联通QNAP
+  category: Device
+  match:
+    body_any: ["qnap", "QNAP", "QTS"]
+    title_any: ["QNAP"]
+  severity: info
+
+- id: yundun
+  name: 云盾
+  category: WAF
+  match:
+    body_any: ["yundun", "云盾", "aliyun", "Aliyun"]
+    header_any: ["X-Exp: WAF"]
+  severity: info
+
+- id: safedog
+  name: 安全狗
+  category: WAF
+  match:
+    body_any: ["safedog", "安全狗", "SafeDog"]
+  severity: info
+
+- id: baota
+  name: 宝塔
+  category: WAF
+  match:
+    body_any: ["宝塔", "bt.cn", "Baota", "BT-Panel"]
+    title_any: ["宝塔"]
+  severity: info
+
+- id: generic-waf
+  name: WAF
+  category: WAF
+  match:
+    header_any: ["X-WAF", "X-Protected-By"]
+    body_any: ["waf", "WAF", "Web Application Firewall"]
+  severity: info
+
+- id: cloudflare
+  name: Cloudflare
+  category: WAF
+  match:
+    header_any: ["Server: cloudflare", "CF-RAY"]
+    body_any: ["cloudflare", "Cloudflare"]
+  severity: info
+
+- id: akamai
+  name: Akamai
+  category: WAF
+  match:
+    header_any: ["Server: AkamaiGHost"]
+    body_any: ["akamai", "Akamai"]
+  severity: info
+
+- id: jenkins
+  name: Jenkins
+  category: DevOps
+  match:
+    body_any: ["jenkins", "Jenkins"]
+    header_any: ["X-Jenkins"]
+    title_any: ["Jenkins"]
+  version_regex: 'Jenkins ([0-9]+\.[0-9]+)'
+  severity: info
+
+- id: gitlab
+  name: GitLab
+  category: DevOps
+  match:
+    body_any: ["gitlab", "GitLab"]
+    title_any: ["GitLab"]
+  severity: info
+
+- id: grafana
+  name: Grafana
+  category: Monitor
+  match:
+    body_any: ["grafana", "Grafana"]
+    cookie_any: ["grafana_session"]
+    title_any: ["Grafana"]
+  version_regex: 'Grafana v([0-9]+\.[0-9]+)'
+  severity: info
+
+- id: kibana
+  name: Kibana
+  category: Monitor
+  match:
+    body_any: ["kibana", "Kibana"]
+    title_any: ["Kibana"]
+  version_regex: 'Kibana ([0-9]+\.[0-9]+)'
+  severity: info
+
+- id: prometheus
+  name: Prometheus
+  category: Monitor
+  match:
+    body_any: ["prometheus", "Prometheus"]
+    title_any: ["Prometheus"]
+  severity: info
+
+- id: zabbix
+  name: Zabbix
+  category: Monitor
+  match:
+    body_any: ["zabbix", "Zabbix"]
+    title_any: ["Zabbix"]
+  version_regex: 'Zabbix ([0-9]+\.[0-9]+)'
+  severity: info
+
+- id: nacos
+  name: Nacos
+  category: DevOps
+  match:
+    body_any: ["nacos", "Nacos"]
+    title_any: ["Nacos"]
+  severity: info
+
+- id: eureka
+  name: Eureka
+  category: DevOps
+  match:
+    body_any: ["eureka", "Eureka"]
+    title_any: ["Eureka"]
+  severity: info
+
+- id: swagger
+  name: Swagger
+  category: DevOps
+  match:
+    body_any: ["swagger-ui", "swagger", "Swagger UI"]
+    title_any: ["Swagger UI"]
+  severity: info
+
+- id: rabbitmq-management
+  name: RabbitMQ Management
+  category: DevOps
+  match:
+    body_any: ["RabbitMQ", "rabbitmq", "RabbitMQ Management"]
+    title_any: ["RabbitMQ Management"]
+  severity: info
+
+- id: minio
+  name: MinIO
+  category: DevOps
+  match:
+    header_any: ["Server: MinIO", "MinIO"]
+    body_any: ["minio", "MinIO"]
+    title_any: ["MinIO"]
+  severity: info
+
+- id: harbor
+  name: Harbor
+  category: DevOps
+  match:
+    body_any: ["harbor", "Harbor", "VMWare Harbor"]
+    title_any: ["Harbor"]
+  severity: info
+
+- id: sonarqube
+  name: SonarQube
+  category: DevOps
+  match:
+    body_any: ["sonarqube", "sonar", "SonarQube"]
+    title_any: ["SonarQube"]
+  severity: info
+
+- id: nexus
+  name: Nexus
+  category: DevOps
+  match:
+    body_any: ["nexus", "Nexus", "Sonatype"]
+    title_any: ["Nexus Repository Manager"]
+  severity: info
+
+- id: artifactory
+  name: Artifactory
+  category: DevOps
+  match:
+    body_any: ["artifactory", "Artifactory", "JFrog"]
+    title_any: ["Artifactory"]
+  severity: info
+
+- id: phpmyadmin
+  name: phpMyAdmin
+  category: Database-Web
+  match:
+    body_any: ["phpmyadmin", "phpMyAdmin", "pma"]
+    cookie_any: ["phpMyAdmin"]
+    title_any: ["phpMyAdmin"]
+  version_regex: 'phpMyAdmin ([0-9]+\.[0-9]+)'
+  severity: info
+
+- id: adminer
+  name: Adminer
+  category: Database-Web
+  match:
+    body_any: ["adminer", "Adminer"]
+    title_any: ["Adminer"]
+  severity: info
+
+- id: wiki
+  name: Wiki
+  category: Other
+  match:
+    body_any: ["wiki", "Wiki", "MediaWiki", "DokuWiki"]
+    title_any: ["Wiki"]
+  severity: info
+
+- id: ftp-web
+  name: FTP Web
+  category: Other
+  match:
+    body_any: ["Index of /", "FTP", "Web FTP"]
+    title_any: ["FTP"]
+  severity: info
+
+- id: router-admin
+  name: 路由器管理页
+  category: Other
+  match:
+    body_any: ["router", "Router", "admin", "Management"]
+    title_any: ["Router", "路由器"]
+  severity: info

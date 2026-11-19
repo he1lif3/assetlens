@@ -1,0 +1,1147 @@
+# Web 应用指纹扩展规则库（与 http.yaml 合并）
+- id: uvicorn
+  name: Uvicorn
+  category: WebServer
+  match:
+    header_any: ["Server: uvicorn"]
+    body_any: ["uvicorn", "Uvicorn"]
+  version_regex: 'uvicorn/([0-9]+\.[0-9]+(?:\.[0-9]+)?)'
+  severity: info
+
+- id: openresty
+  name: OpenResty
+  category: WebServer
+  match:
+    header_any: ["Server: openresty"]
+    body_any: ["openresty", "OpenResty"]
+  version_regex: 'openresty/([0-9]+\.[0-9]+(?:\.[0-9]+)?)'
+  severity: info
+
+- id: caddy
+  name: Caddy
+  category: WebServer
+  match:
+    header_any: ["Server: Caddy"]
+    body_any: ["Caddy", "caddy"]
+  severity: info
+
+- id: traefik
+  name: Traefik
+  category: Middleware
+  match:
+    header_any: ["Server: traefik"]
+    body_any: ["Traefik", "traefik"]
+    title_any: ["Traefik"]
+  severity: info
+
+- id: kong
+  name: Kong Gateway
+  category: Middleware
+  match:
+    header_any: ["Server: kong", "X-Kong-Upstream-Latency", "X-Kong-Proxy-Latency"]
+    body_any: ["Kong", "kong", "no Route matched with those values"]
+  version_regex: 'kong/([0-9]+\.[0-9]+(?:\.[0-9]+)?)'
+  severity: info
+
+- id: apisix
+  name: Apache APISIX
+  category: Middleware
+  match:
+    header_any: ["Server: APISIX", "X-APISIX"]
+    body_any: ["Apache APISIX", "APISIX", "apisix"]
+    title_any: ["Apache APISIX"]
+  version_regex: 'APISIX/([0-9]+\.[0-9]+(?:\.[0-9]+)?)'
+  severity: info
+
+- id: lighttpd
+  name: lighttpd
+  category: WebServer
+  match:
+    header_any: ["Server: lighttpd"]
+    body_any: ["lighttpd"]
+  version_regex: 'lighttpd/([0-9]+\.[0-9]+(?:\.[0-9]+)?)'
+  severity: info
+
+- id: cherokee
+  name: Cherokee
+  category: WebServer
+  match:
+    header_any: ["Server: Cherokee"]
+    body_any: ["Cherokee", "cherokee"]
+    title_any: ["Cherokee Web Server"]
+  severity: info
+
+- id: resin
+  name: Caucho Resin
+  category: Middleware
+  match:
+    header_any: ["Server: Resin", "X-Powered-By: Resin"]
+    body_any: ["Resin", "Caucho Resin", "resin-admin"]
+  severity: info
+
+- id: tengine
+  name: Tengine
+  category: WebServer
+  match:
+    header_any: ["Server: Tengine"]
+    body_any: ["Tengine", "tengine"]
+  version_regex: 'Tengine/([0-9]+\.[0-9]+(?:\.[0-9]+)?)'
+  severity: info
+
+- id: tornado
+  name: Tornado
+  category: Framework
+  match:
+    header_any: ["Server: TornadoServer"]
+    body_any: ["Tornado", "tornado"]
+  version_regex: 'TornadoServer/([0-9]+\.[0-9]+)'
+  severity: info
+
+- id: gunicorn
+  name: Gunicorn
+  category: WebServer
+  match:
+    header_any: ["Server: gunicorn"]
+    body_any: ["gunicorn", "Gunicorn"]
+  version_regex: 'gunicorn/([0-9]+\.[0-9]+)'
+  severity: info
+
+- id: spring-cloud-gateway
+  name: Spring Cloud Gateway
+  category: Framework
+  match:
+    body_any: ["Spring Cloud Gateway", "spring.cloud.gateway", "springCloudGateway"]
+    header_any: ["X-Forwarded-For"]
+  severity: info
+
+- id: zuul
+  name: Netflix Zuul
+  category: Framework
+  match:
+    body_any: ["Zuul", "com.netflix.zuul", "ZuulException"]
+    header_any: ["X-Zuul", "X-Originating-URL"]
+  severity: info
+
+- id: nginx-proxy-manager
+  name: Nginx Proxy Manager
+  category: DevOps
+  match:
+    body_any: ["Nginx Proxy Manager", "nginx-proxy-manager"]
+    title_any: ["Nginx Proxy Manager"]
+  severity: low
+
+- id: haproxy-stats
+  name: HAProxy Statistics
+  category: Monitor
+  match:
+    body_any: ["Statistics Report for HAProxy", "HAProxy Statistics", "haproxy?stats"]
+    title_any: ["Statistics Report for HAProxy", "HAProxy"]
+  severity: low
+
+- id: varnish
+  name: Varnish Cache
+  category: WebServer
+  match:
+    header_any: ["Server: Varnish", "X-Varnish", "Via: varnish"]
+    body_any: ["Varnish", "varnish"]
+  version_regex: 'varnish/([0-9]+\.[0-9]+)'
+  severity: info
+
+- id: ruoyi
+  name: 若依 RuoYi
+  category: Framework
+  match:
+    body_any: ["RuoYi", "若依", "/ruoyi/", "ruoyi"]
+    cookie_any: ["ruoyi"]
+    title_any: ["若依", "RuoYi"]
+  severity: info
+
+- id: jeecg-boot
+  name: JeecgBoot
+  category: Framework
+  match:
+    body_any: ["JeecgBoot", "jeecg-boot", "JEECG", "jeecg"]
+    title_any: ["JeecgBoot", "JEECG"]
+  severity: info
+
+- id: bladex
+  name: BladeX
+  category: Framework
+  match:
+    body_any: ["BladeX", "bladex", "Blade", "blade"]
+    title_any: ["BladeX"]
+  severity: info
+
+- id: jeepay
+  name: Jeepay
+  category: Other
+  match:
+    body_any: ["Jeepay", "jeepay", "计全支付"]
+    title_any: ["Jeepay"]
+  severity: info
+
+- id: xxl-job
+  name: XXL-JOB
+  category: DevOps
+  match:
+    body_any: ["XXL-JOB", "xxl-job", "任务调度中心", "xxl_job"]
+    title_any: ["XXL-JOB", "任务调度中心"]
+  severity: low
+
+- id: showdoc
+  name: ShowDoc
+  category: Other
+  match:
+    body_any: ["ShowDoc", "showdoc"]
+    title_any: ["ShowDoc"]
+  severity: info
+
+- id: yapi
+  name: YApi
+  category: DevOps
+  match:
+    body_any: ["YApi", "yapi", "api.yapi"]
+    title_any: ["YApi"]
+  severity: info
+
+- id: onlyoffice
+  name: ONLYOFFICE
+  category: Other
+  match:
+    body_any: ["ONLYOFFICE", "onlyoffice", "DocumentServer", "ONLYOFFICE Document Server"]
+    title_any: ["ONLYOFFICE"]
+  severity: info
+
+- id: seafile
+  name: Seafile
+  category: Other
+  match:
+    body_any: ["Seafile", "seafile", "seahub"]
+    title_any: ["Seafile"]
+  severity: info
+
+- id: nextcloud
+  name: Nextcloud
+  category: Other
+  match:
+    body_any: ["Nextcloud", "nextcloud"]
+    cookie_any: ["nc_session", "nc_username"]
+    title_any: ["Nextcloud"]
+  severity: info
+
+- id: o2oa
+  name: O2OA
+  category: OA
+  match:
+    body_any: ["O2OA", "o2oa", "/x_desktop/", "o2server"]
+    title_any: ["O2OA"]
+  severity: info
+
+- id: jeecg
+  name: JEECG
+  category: Framework
+  match:
+    body_any: ["JEECG", "jeecg", "/jeecg/"]
+    title_any: ["JEECG 快速开发平台"]
+  severity: info
+
+- id: jeewx
+  name: JeeWx
+  category: Framework
+  match:
+    body_any: ["JeeWx", "jeewx", "捷微"]
+    title_any: ["JeeWx"]
+  severity: info
+
+- id: jfinal
+  name: JFinal
+  category: Framework
+  match:
+    body_any: ["JFinal", "jfinal", "Enjoy 模板引擎"]
+  severity: info
+
+- id: erupt
+  name: Erupt
+  category: Framework
+  match:
+    body_any: ["Erupt", "erupt", "erupt框架", "/erupt/"]
+    title_any: ["Erupt"]
+  severity: info
+
+- id: dataease
+  name: DataEase
+  category: Monitor
+  match:
+    body_any: ["DataEase", "dataease", "dataease.io"]
+    title_any: ["DataEase"]
+  severity: info
+
+- id: jumpserver
+  name: JumpServer 堡垒机
+  category: Other
+  match:
+    body_any: ["JumpServer", "jumpserver", "JumpServer 堡垒机", "luna/"]
+    title_any: ["JumpServer"]
+  severity: low
+
+- id: zentao-pro
+  name: 禅道专业版
+  category: OA
+  match:
+    body_any: ["禅道专业版", "Zentao Pro", "zentaopro", "禅道"]
+    cookie_any: ["zentaosid"]
+    title_any: ["禅道专业版"]
+  severity: info
+
+- id: tapd
+  name: TAPD
+  category: OA
+  match:
+    body_any: ["TAPD", "tapd", "tapd.cn"]
+    title_any: ["TAPD"]
+  severity: info
+
+- id: worktile
+  name: Worktile
+  category: OA
+  match:
+    body_any: ["Worktile", "worktile"]
+    title_any: ["Worktile"]
+  severity: info
+
+- id: polaris
+  name: Polaris 北极星
+  category: DevOps
+  match:
+    body_any: ["Polaris", "polaris", "北极星", "polarismesh"]
+    title_any: ["Polaris", "北极星"]
+  severity: info
+
+- id: gitea
+  name: Gitea
+  category: DevOps
+  match:
+    body_any: ["Gitea", "gitea", "Powered by Gitea"]
+    title_any: ["Gitea"]
+  version_regex: 'Gitea v?([0-9]+\.[0-9]+(?:\.[0-9]+)?)'
+  severity: info
+
+- id: gogs
+  name: Gogs
+  category: DevOps
+  match:
+    body_any: ["Gogs", "gogs", "Powered by Gogs"]
+    title_any: ["Gogs"]
+  severity: info
+
+- id: gitblit
+  name: Gitblit
+  category: DevOps
+  match:
+    body_any: ["Gitblit", "gitblit"]
+    title_any: ["Gitblit"]
+  severity: info
+
+- id: svn-web
+  name: Subversion/SVN Web
+  category: DevOps
+  match:
+    body_any: ["Powered by Subversion", "Apache Subversion", "VisualSVN Server", "mod_dav_svn", "SVN Repository"]
+    title_any: ["Subversion", "SVN", "VisualSVN"]
+  severity: info
+
+- id: drone
+  name: Drone CI
+  category: DevOps
+  match:
+    body_any: ["Drone", "drone", "Drone CI"]
+    title_any: ["Drone"]
+  severity: info
+
+- id: argocd
+  name: Argo CD
+  category: DevOps
+  match:
+    body_any: ["Argo CD", "argocd", "argoproj"]
+    title_any: ["Argo CD"]
+  severity: low
+
+- id: rancher
+  name: Rancher
+  category: DevOps
+  match:
+    body_any: ["Rancher", "rancher", "Rancher Labs"]
+    title_any: ["Rancher"]
+  severity: low
+
+- id: kubernetes-dashboard
+  name: Kubernetes Dashboard
+  category: DevOps
+  match:
+    body_any: ["Kubernetes Dashboard", "kubernetes-dashboard", "k8s-dashboard"]
+    body_all: ["Kubernetes", "Dashboard"]
+    title_any: ["Kubernetes Dashboard"]
+  severity: medium
+
+- id: portainer
+  name: Portainer
+  category: DevOps
+  match:
+    body_any: ["Portainer", "portainer", "portainer.io"]
+    title_any: ["Portainer"]
+  severity: low
+
+- id: docker-registry-ui
+  name: Docker Registry UI
+  category: DevOps
+  match:
+    body_any: ["Docker Registry UI", "docker-registry-ui", "Registry Browser"]
+    title_any: ["Docker Registry", "Registry UI"]
+  severity: medium
+
+- id: ansible-awx
+  name: Ansible AWX / Tower
+  category: DevOps
+  match:
+    body_any: ["AWX", "Ansible Tower", "awx", "ansible-tower"]
+    title_any: ["AWX", "Ansible Tower"]
+  severity: low
+
+- id: teamcity
+  name: JetBrains TeamCity
+  category: DevOps
+  match:
+    body_any: ["TeamCity", "teamcity", "/teamcity/", "TeamCity Web UI"]
+    title_any: ["TeamCity"]
+  version_regex: 'TeamCity ([0-9]+\.[0-9]+)'
+  severity: info
+
+- id: bamboo
+  name: Atlassian Bamboo
+  category: DevOps
+  match:
+    body_any: ["Bamboo", "Atlassian Bamboo", "bamboo"]
+    title_any: ["Bamboo"]
+  severity: info
+
+- id: travis-ci
+  name: Travis CI
+  category: DevOps
+  match:
+    body_any: ["Travis CI", "travis-ci", "travis-ci.org"]
+    title_any: ["Travis CI"]
+  severity: info
+
+- id: circleci
+  name: CircleCI
+  category: DevOps
+  match:
+    body_any: ["CircleCI", "circleci", "circleci.com"]
+    title_any: ["CircleCI"]
+  severity: info
+
+- id: sonatype
+  name: Sonatype
+  category: DevOps
+  match:
+    body_any: ["Sonatype", "sonatype", "Sonatype Nexus"]
+    title_any: ["Sonatype"]
+  severity: info
+
+- id: nexus3
+  name: Nexus Repository Manager 3
+  category: DevOps
+  match:
+    body_any: ["Nexus Repository Manager", "Nexus 3", "nexus3", "Sonatype Nexus"]
+    title_any: ["Nexus Repository Manager"]
+  version_regex: 'Nexus Repository Manager.*?([0-9]+\.[0-9]+)'
+  severity: low
+
+- id: verdaccio
+  name: Verdaccio
+  category: DevOps
+  match:
+    body_any: ["Verdaccio", "verdaccio"]
+    title_any: ["Verdaccio"]
+  severity: info
+
+- id: jenkins-blue-ocean
+  name: Jenkins Blue Ocean
+  category: DevOps
+  match:
+    body_any: ["Blue Ocean", "BlueOcean", "jenkins-blueocean"]
+    title_any: ["Blue Ocean"]
+  version_regex: 'Jenkins ([0-9]+\.[0-9]+)'
+  severity: info
+
+- id: graylog
+  name: Graylog
+  category: Monitor
+  match:
+    body_any: ["Graylog", "graylog"]
+    title_any: ["Graylog"]
+  version_regex: 'Graylog ([0-9]+\.[0-9]+)'
+  severity: info
+
+- id: elastic-hq
+  name: Elastic HQ
+  category: Monitor
+  match:
+    body_any: ["Elastic HQ", "elastichq", "ElasticHQ"]
+    title_any: ["Elastic HQ"]
+  severity: low
+
+- id: cerebro
+  name: Cerebro
+  category: Monitor
+  match:
+    body_any: ["Cerebro", "cerebro", "lmenezes/cerebro"]
+    title_any: ["Cerebro"]
+  severity: low
+
+- id: kibana-login
+  name: Kibana 登录页
+  category: Monitor
+  match:
+    body_any: ["Login - Kibana", "kibana/login", "Elastic Login"]
+    title_any: ["Login - Kibana", "Kibana"]
+  severity: info
+
+- id: alertmanager
+  name: Prometheus Alertmanager
+  category: Monitor
+  match:
+    body_any: ["Alertmanager", "Prometheus Alertmanager", "alertmanager"]
+    title_any: ["Alertmanager"]
+  severity: info
+
+- id: thanos
+  name: Thanos
+  category: Monitor
+  match:
+    body_any: ["Thanos", "thanos", "Thanos Query"]
+    title_any: ["Thanos"]
+  severity: info
+
+- id: victoriametrics
+  name: VictoriaMetrics
+  category: Monitor
+  match:
+    body_any: ["VictoriaMetrics", "victoriametrics", "vmui"]
+    title_any: ["VictoriaMetrics"]
+  severity: info
+
+- id: jaeger
+  name: Jaeger
+  category: Monitor
+  match:
+    body_any: ["Jaeger", "jaeger", "Jaeger UI"]
+    title_any: ["Jaeger UI"]
+  severity: info
+
+- id: zipkin
+  name: Zipkin
+  category: Monitor
+  match:
+    body_any: ["Zipkin", "zipkin"]
+    title_any: ["Zipkin"]
+  severity: info
+
+- id: skywalking
+  name: Apache SkyWalking
+  category: Monitor
+  match:
+    body_any: ["SkyWalking", "skywalking", "Apache SkyWalking"]
+    title_any: ["SkyWalking", "Apache SkyWalking"]
+  severity: info
+
+- id: pinpoint
+  name: Pinpoint
+  category: Monitor
+  match:
+    body_any: ["Pinpoint", "pinpoint", "PINPOINT"]
+    title_any: ["Pinpoint"]
+  severity: info
+
+- id: druid-monitor
+  name: Druid Monitor
+  category: Monitor
+  match:
+    body_any: ["Druid Monitor", "Druid Stat", "druid/index.html", "DruidDataSource"]
+    title_any: ["Druid Monitor", "Druid Stat Index"]
+  severity: medium
+
+- id: tomcat-manager
+  name: Tomcat Manager App
+  category: Middleware
+  match:
+    body_any: ["Tomcat Manager", "manager/html", "Tomcat Web Application Manager"]
+    title_any: ["Tomcat Web Application Manager", "Tomcat Manager"]
+  severity: low
+
+- id: springboot-actuator
+  name: Spring Boot Actuator
+  category: Framework
+  match:
+    body_any: ["/actuator", "spring.boot.actuator", "_links", "actuator/health"]
+    body_all: ["_links", "health"]
+    title_any: ["Actuator"]
+  severity: medium
+
+- id: solr-admin
+  name: Solr Admin
+  category: Middleware
+  match:
+    body_any: ["Solr Admin", "Apache Solr", "solr/", "SolrCore"]
+    title_any: ["Solr Admin", "Apache Solr"]
+  severity: low
+
+- id: activemq-console
+  name: ActiveMQ Web Console
+  category: Middleware
+  match:
+    body_any: ["ActiveMQ", "activemq", "Welcome to the Apache ActiveMQ"]
+    title_any: ["ActiveMQ"]
+  severity: low
+
+- id: kafka-manager
+  name: Kafka Manager / CMAK
+  category: DevOps
+  match:
+    body_any: ["Kafka Manager", "kafka-manager", "CMAK", "Cluster Manager for Apache Kafka"]
+    title_any: ["Kafka Manager", "CMAK"]
+  severity: low
+
+- id: nacos-console
+  name: Nacos Console
+  category: DevOps
+  match:
+    body_any: ["Nacos", "nacos", "alibaba nacos", "Nacos Console"]
+    title_any: ["Nacos"]
+  severity: low
+
+- id: consul-ui
+  name: Consul UI
+  category: DevOps
+  match:
+    body_any: ["Consul", "consul", "HashiCorp Consul"]
+    header_any: ["X-Consul-Index"]
+    title_any: ["Consul"]
+  severity: low
+
+- id: etcd
+  name: etcd HTTP API
+  category: Database-Web
+  match:
+    body_any: ["etcdserver", "etcdcluster", "etcdindex"]
+  severity: low
+
+- id: apollo-config
+  name: Apollo 配置中心
+  category: DevOps
+  match:
+    body_any: ["Apollo", "apollo", "Apollo 配置中心", "Apollo Config"]
+    title_any: ["Apollo"]
+  severity: low
+
+- id: sentinel-dashboard
+  name: Sentinel Dashboard
+  category: DevOps
+  match:
+    body_any: ["Sentinel", "sentinel", "Sentinel Dashboard"]
+    title_any: ["Sentinel Dashboard"]
+  severity: low
+
+- id: dubbo-admin
+  name: Dubbo Admin
+  category: DevOps
+  match:
+    body_any: ["Dubbo Admin", "dubbo-admin", "Dubbo 管理控制台"]
+    title_any: ["Dubbo Admin"]
+  severity: low
+
+- id: rabbitmq
+  name: RabbitMQ Management Console
+  category: DevOps
+  match:
+    body_any: ["RabbitMQ Management", "rabbitmq", "Management Plugin"]
+    header_any: ["Server: Cowboy"]
+    title_any: ["RabbitMQ Management"]
+  severity: low
+
+- id: emqx-dashboard
+  name: EMQX Dashboard
+  category: DevOps
+  match:
+    body_any: ["EMQX", "emqx", "EMQ X", "emqx-dashboard"]
+    title_any: ["EMQX Dashboard", "EMQ X"]
+  severity: low
+
+- id: mosquitto
+  name: Mosquitto
+  category: Other
+  match:
+    body_any: ["mosquitto", "Mosquitto"]
+  severity: info
+
+- id: influxdb-admin
+  name: InfluxDB Admin
+  category: Database-Web
+  match:
+    body_any: ["InfluxDB", "influxdb", "InfluxDB Admin"]
+    header_any: ["X-Influxdb-Version"]
+    title_any: ["InfluxDB"]
+  severity: low
+
+- id: cockpit
+  name: Cockpit
+  category: Other
+  match:
+    body_any: ["Cockpit", "cockpit", "/cockpit/", "Cockpit Web Console"]
+    title_any: ["Cockpit"]
+  severity: low
+
+- id: webmin
+  name: Webmin
+  category: Other
+  match:
+    body_any: ["Webmin", "webmin"]
+    header_any: ["Server: MiniServ"]
+    title_any: ["Webmin"]
+  severity: low
+
+- id: phppgadmin
+  name: phpPgAdmin
+  category: Database-Web
+  match:
+    body_any: ["phpPgAdmin", "phppgadmin"]
+    title_any: ["phpPgAdmin"]
+  severity: info
+
+- id: dbeaver-web
+  name: CloudBeaver / DBeaver Web
+  category: Database-Web
+  match:
+    body_any: ["CloudBeaver", "DBeaver", "dbeaver", "cloudbeaver.io"]
+    title_any: ["CloudBeaver", "DBeaver"]
+  severity: low
+
+- id: redisinsight
+  name: RedisInsight
+  category: Database-Web
+  match:
+    body_any: ["RedisInsight", "redisinsight"]
+    title_any: ["RedisInsight"]
+  severity: low
+
+- id: hikvision
+  name: 海康威视 Hikvision
+  category: Device
+  match:
+    body_any: ["Hikvision", "hikvision", "海康威视", "/ISAPI/", "WebComponents"]
+    title_any: ["HIKVISION", "海康威视"]
+  severity: info
+
+- id: dahua
+  name: 大华 Dahua
+  category: Device
+  match:
+    body_any: ["Dahua", "dahua", "大华", "Dahua Technology"]
+    title_any: ["Dahua"]
+  severity: info
+
+- id: uniview
+  name: 宇视 Uniview
+  category: Device
+  match:
+    body_any: ["Uniview", "uniview", "宇视", "UNV"]
+    title_any: ["Uniview", "宇视"]
+  severity: info
+
+- id: tplink-ipcam
+  name: TP-LINK 网络摄像头
+  category: Device
+  match:
+    body_any: ["TP-LINK IP-Camera", "TP-LINK", "ipcam", "Web Camera"]
+    title_any: ["TP-LINK", "IP Camera"]
+  severity: info
+
+- id: idrac
+  name: Dell iDRAC
+  category: Device
+  match:
+    body_any: ["iDRAC", "idrac", "Dell Remote Access Controller", "Integrated Dell Remote Access"]
+    title_any: ["iDRAC"]
+  severity: low
+
+- id: ilo
+  name: HPE iLO
+  category: Device
+  match:
+    body_any: ["iLO", "Integrated Lights-Out", "HP iLO", "HPE iLO"]
+    title_any: ["iLO", "Integrated Lights-Out"]
+  severity: low
+
+- id: ipmi
+  name: IPMI Web
+  category: Device
+  match:
+    body_any: ["IPMI", "ipmi", "Intelligent Platform Management Interface"]
+    title_any: ["IPMI"]
+  severity: low
+
+- id: proxmox-ve
+  name: Proxmox VE
+  category: Device
+  match:
+    body_any: ["Proxmox VE", "proxmox", "PVE", "Proxmox Virtual Environment"]
+    title_any: ["Proxmox VE"]
+  severity: low
+
+- id: ovirt
+  name: oVirt
+  category: Device
+  match:
+    body_any: ["oVirt", "ovirt", "Red Hat Virtualization"]
+    title_any: ["oVirt"]
+  severity: low
+
+- id: openwrt-luci
+  name: OpenWrt LuCI
+  category: Device
+  match:
+    body_any: ["LuCI", "OpenWrt", "openwrt", "luci"]
+    title_any: ["OpenWrt", "LuCI"]
+  severity: info
+
+- id: ikuai
+  name: 爱快 iKuai
+  category: Device
+  match:
+    body_any: ["iKuai", "ikuai", "爱快", "iKuai8"]
+    title_any: ["爱快", "iKuai"]
+  severity: info
+
+- id: panabit
+  name: Panabit
+  category: Device
+  match:
+    body_any: ["Panabit", "panabit", "派网"]
+    title_any: ["Panabit"]
+  severity: info
+
+- id: routeros-webfig
+  name: RouterOS WebFig
+  category: Device
+  match:
+    body_any: ["WebFig", "MikroTik", "RouterOS", "webfig"]
+    title_any: ["WebFig", "RouterOS"]
+  severity: info
+
+- id: unifi
+  name: Ubiquiti UniFi
+  category: Device
+  match:
+    body_any: ["UniFi", "unifi", "Ubiquiti", "UniFi Network"]
+    title_any: ["UniFi"]
+  severity: info
+
+- id: fortinet
+  name: Fortinet
+  category: Device
+  match:
+    body_any: ["Fortinet", "fortinet", "FortiOS"]
+    title_any: ["Fortinet"]
+  severity: info
+
+- id: palo-alto
+  name: Palo Alto PAN-OS
+  category: Device
+  match:
+    body_any: ["Palo Alto", "PAN-OS", "paloalto", "Panorama"]
+    title_any: ["Palo Alto"]
+  severity: info
+
+- id: check-point
+  name: Check Point
+  category: Device
+  match:
+    body_any: ["Check Point", "checkpoint", "Gaia", "SecureXL"]
+    title_any: ["Check Point"]
+  severity: info
+
+- id: sangfor-sslvpn
+  name: 深信服 SSL VPN / EDR
+  category: Device
+  match:
+    body_any: ["SANGFOR", "sangfor", "深信服", "SSL VPN", "EDR"]
+    title_any: ["深信服", "SANGFOR", "SSL VPN"]
+  severity: info
+
+- id: qianxin-tianqing
+  name: 奇安信天擎
+  category: Device
+  match:
+    body_any: ["天擎", "Tianqing", "奇安信", "Qianxin", "360天擎"]
+    title_any: ["天擎", "奇安信"]
+  severity: info
+
+- id: nsfocus-rsas
+  name: 绿盟 RSAS
+  category: Device
+  match:
+    body_any: ["RSAS", "绿盟", "NSFOCUS", "极光", "Aurora"]
+    title_any: ["RSAS", "绿盟"]
+  severity: info
+
+- id: venustech-console
+  name: 启明星辰控制台
+  category: Device
+  match:
+    body_any: ["Venustech", "venustech", "启明星辰", "天镜", "泰合"]
+    title_any: ["启明星辰", "Venustech"]
+  severity: info
+
+- id: dbappsecurity-mingjian
+  name: 安恒明鉴
+  category: Device
+  match:
+    body_any: ["明鉴", "安恒", "DBAPPSecurity", "Mingjian"]
+    title_any: ["明鉴", "安恒"]
+  severity: info
+
+- id: fortigate
+  name: FortiGate
+  category: Device
+  match:
+    body_any: ["FortiGate", "fortigate", "FortiOS"]
+    title_any: ["FortiGate"]
+  severity: info
+
+- id: sonicwall
+  name: SonicWall
+  category: Device
+  match:
+    body_any: ["SonicWall", "sonicwall", "SonicOS"]
+    title_any: ["SonicWall"]
+  severity: info
+
+- id: pfsense
+  name: pfSense
+  category: Device
+  match:
+    body_any: ["pfSense", "pfsense", "Netgate"]
+    title_any: ["pfSense"]
+  severity: info
+
+- id: opnsense
+  name: OPNsense
+  category: Device
+  match:
+    body_any: ["OPNsense", "opnsense", "Deciso"]
+    title_any: ["OPNsense"]
+  severity: info
+
+- id: keycloak
+  name: Keycloak
+  category: Other
+  match:
+    body_any: ["Keycloak", "keycloak", "Sign in to Keycloak", "/auth/realms/"]
+    title_any: ["Keycloak"]
+  severity: info
+
+- id: cas
+  name: CAS 统一认证
+  category: Other
+  match:
+    body_any: ["Central Authentication Service", "CAS Login", "cas/login", "/cas/"]
+    title_any: ["CAS", "Central Authentication Service"]
+  severity: info
+
+- id: shiro
+  name: Apache Shiro
+  category: Framework
+  match:
+    body_any: ["Shiro", "shiro", "Unauthorized"]
+    cookie_any: ["rememberMe"]
+  severity: info
+
+- id: oauth2-oidc
+  name: OAuth2 / OIDC
+  category: Other
+  match:
+    body_any: ["openid-configuration", "OpenID Connect", ".well-known/", "OAuth 2.0", "id_token"]
+  severity: info
+
+- id: phpldapadmin
+  name: phpLDAPadmin
+  category: Other
+  match:
+    body_any: ["phpLDAPadmin", "phpldapadmin"]
+    title_any: ["phpLDAPadmin"]
+  severity: low
+
+- id: adfs
+  name: AD FS
+  category: Other
+  match:
+    body_any: ["AD FS", "Active Directory Federation Services", "adfs", "/adfs/ls/"]
+    title_any: ["AD FS", "Active Directory Federation Services"]
+  severity: info
+
+- id: unified-auth-portal
+  name: 统一身份认证门户
+  category: Other
+  match:
+    body_any: ["统一身份认证", "单点登录", "SSO Portal", "统一身份认证平台"]
+    title_any: ["统一身份认证", "单点登录"]
+  severity: info
+
+- id: webdav
+  name: WebDAV
+  category: Other
+  match:
+    header_any: ["DAV: 1,2", "MS-Author-Via: DAV", "X-Dav-Powered-By"]
+    body_any: ["WebDAV", "webdav"]
+  severity: info
+
+- id: exchange-owa
+  name: Exchange OWA
+  category: Other
+  match:
+    body_any: ["Outlook Web App", "/owa/", "Outlook Web Access", "Exchange"]
+    title_any: ["Outlook Web App", "Outlook"]
+  severity: info
+
+- id: sharepoint
+  name: SharePoint
+  category: Other
+  match:
+    body_any: ["SharePoint", "sharepoint", "_layouts/", "Microsoft SharePoint"]
+    title_any: ["SharePoint"]
+  severity: info
+
+- id: citrix-storefront
+  name: Citrix StoreFront
+  category: Device
+  match:
+    body_any: ["Citrix StoreFront", "StoreFront", "Citrix Receiver", "/Citrix/"]
+    title_any: ["Citrix StoreFront", "Citrix Receiver"]
+  severity: info
+
+- id: vmware-horizon
+  name: VMware Horizon
+  category: Device
+  match:
+    body_any: ["VMware Horizon", "Horizon View", "Horizon Client"]
+    title_any: ["VMware Horizon"]
+  severity: info
+
+- id: novnc
+  name: noVNC
+  category: Other
+  match:
+    body_any: ["noVNC", "novnc", "websockify"]
+    title_any: ["noVNC"]
+  severity: low
+
+- id: guacamole
+  name: Apache Guacamole
+  category: Other
+  match:
+    body_any: ["Guacamole", "guacamole", "Apache Guacamole"]
+    title_any: ["Guacamole"]
+  severity: low
+
+- id: jupyter-notebook
+  name: Jupyter Notebook
+  category: Other
+  match:
+    body_any: ["Jupyter Notebook", "jupyter", "IPython Notebook", "/tree?"]
+    title_any: ["Jupyter Notebook"]
+  severity: low
+
+- id: jupyterlab
+  name: JupyterLab
+  category: Other
+  match:
+    body_any: ["JupyterLab", "jupyterlab", "/lab?"]
+    title_any: ["JupyterLab"]
+  severity: low
+
+- id: rstudio
+  name: RStudio Server
+  category: Other
+  match:
+    body_any: ["RStudio", "rstudio", "RStudio Server"]
+    title_any: ["RStudio"]
+  severity: low
+
+- id: mlflow
+  name: MLflow
+  category: Other
+  match:
+    body_any: ["MLflow", "mlflow", "MLflow Tracking"]
+    title_any: ["MLflow"]
+  severity: low
+
+- id: tensorboard
+  name: TensorBoard
+  category: Other
+  match:
+    body_any: ["TensorBoard", "tensorboard"]
+    title_any: ["TensorBoard"]
+  severity: low
+
+- id: knife4j
+  name: Knife4j
+  category: DevOps
+  match:
+    body_any: ["Knife4j", "knife4j", "knife4j-doc", "/doc.html"]
+    title_any: ["Knife4j", "knife4j"]
+  severity: info
+
+- id: api-doc
+  name: apiDoc
+  category: DevOps
+  match:
+    body_any: ["apiDoc", "apidoc", "api-doc", "Generated by apiDoc"]
+    title_any: ["apiDoc"]
+  severity: info
+
+- id: rap2
+  name: RAP2
+  category: DevOps
+  match:
+    body_any: ["RAP2", "rap2", "rap2.taobao.org"]
+    title_any: ["RAP2"]
+  severity: info
+
+# ELK / 搜索栈（9200 等端口常见，版本号对漏洞自查很关键）
+- id: elasticsearch
+  name: Elasticsearch
+  category: Database-Web
+  match:
+    body_any: ["You Know, for Search", "cluster_name", "elasticsearch"]
+    header_any: ["X-Elastic-Product: Elasticsearch"]
+    title_any: ["Elasticsearch"]
+  version_regex: '"number"\s*:\s*"([0-9]+\.[0-9]+\.[0-9]+)"'
+  severity: info
+
+- id: opensearch
+  name: OpenSearch
+  category: Database-Web
+  match:
+    body_any: ["OpenSearch", "opensearch", "distribution"]
+    header_any: ["X-Elastic-Product: OpenSearch"]
+  version_regex: '"number"\s*:\s*"([0-9]+\.[0-9]+\.[0-9]+)"'
+  severity: info
+
+- id: logstash
+  name: Logstash
+  category: Monitor
+  match:
+    body_any: ["Logstash", "logstash", "logstash.version", "pipeline.workers"]
+    header_any: ["X-Logstash"]
+  version_regex: '"version"\s*:\s*"([0-9]+\.[0-9]+\.[0-9]+)"'
+  severity: info

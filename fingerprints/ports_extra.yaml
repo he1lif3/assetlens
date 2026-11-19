@@ -1,0 +1,132 @@
+port_services:
+  "37": { service: time, name: "Time", category: network }
+  "79": { service: finger, name: "Finger", category: network }
+  "113": { service: ident, name: "Ident", category: network }
+  "135": { service: msrpc, name: "MS-RPC", category: remote-access }
+  "139": { service: netbios-ssn, name: "NetBIOS-SSN", category: file-sharing }
+  "220": { service: imap3, name: "IMAP3", category: mail }
+  "445": { service: smb, name: "SMB", category: file-sharing }
+  "502": { service: modbus, name: "Modbus", category: iot }
+  "563": { service: nntp-ssl, name: "NNTPS", category: mail }
+  "601": { service: syslog-conn, name: "Syslog-Conn", category: network }
+  "1025": { service: ms-rpc-dcom, name: "MS-RPC-DCOM-1025", category: remote-access }
+  "1026": { service: ms-rpc-dcom, name: "MS-RPC-DCOM-1026", category: remote-access }
+  "1027": { service: ms-rpc-dcom, name: "MS-RPC-DCOM-1027", category: remote-access }
+  "1028": { service: ms-rpc-dcom, name: "MS-RPC-DCOM-1028", category: remote-access }
+  "1099": { service: java-rmi, name: "Java-RMI", category: other }
+  "1234": { service: unknown-1234, name: "Service-1234", category: other }
+  "1241": { service: nessus, name: "Nessus", category: security }
+  "1311": { service: dell-openmanage, name: "Dell-OpenManage", category: remote-access }
+  "1352": { service: lotus-notes, name: "Lotus-Notes", category: office }
+  "1414": { service: ibm-mq, name: "IBM-MQ", category: messaging }
+  "15672": { service: rabbitmq-management, name: "RabbitMQ-Management", category: messaging }
+  "1583": { service: oracle-netsvc, name: "Oracle-NetSvc", category: database }
+  "1719": { service: h323-gatekeeper, name: "H323-Gatekeeper", category: other }
+  "1883": { service: mqtt, name: "MQTT", category: iot }
+  "1900": { service: upnp, name: "UPnP", category: network }
+  "2100": { service: oracle-xml-db, name: "Oracle-XML-DB", category: database }
+  "2121": { service: ftp-alt, name: "FTP-Alt-2121", category: file-transfer }
+  "2181": { service: zookeeper, name: "Zookeeper", category: messaging }
+  "2199": { service: unknown-2199, name: "Service-2199", category: other }
+  "2200": { service: unknown-2200, name: "Service-2200", category: other }
+  "2222": { service: ssh-alt, name: "SSH-Alt", category: remote-access }
+  "2375": { service: docker, name: "Docker", category: devops }
+  "2376": { service: docker-tls, name: "Docker-TLS", category: devops }
+  "2379": { service: etcd, name: "etcd-Client", category: database }
+  "2380": { service: etcd-peer, name: "etcd-Peer", category: database }
+  "2483": { service: oracle-tcp, name: "Oracle-TCP", category: database }
+  "2484": { service: oracle-tcps, name: "Oracle-TCPS", category: database }
+  "25565": { service: minecraft, name: "Minecraft", category: other }
+  "2601": { service: zebra, name: "Zebra", category: network }
+  "2604": { service: bgp, name: "BGP-Alt", category: network }
+  "27017": { service: mongodb, name: "MongoDB", category: database }
+  "28017": { service: mongodb-web, name: "MongoDB-Web", category: database }
+  "28018": { service: mongodb-web-2, name: "MongoDB-Web-2", category: database }
+  "2888": { service: zookeeper-cluster, name: "Zookeeper-Cluster", category: messaging }
+  "3000": { service: grafana, name: "Grafana", category: monitor }
+  "3690": { service: svn, name: "SVN", category: devops }
+  "3888": { service: zookeeper-election, name: "Zookeeper-Election", category: messaging }
+  "4040": { service: spark-web-ui, name: "Spark-Web-UI", category: devops }
+  "4194": { service: cadvisor, name: "cAdvisor", category: monitor }
+  "4369": { service: epmd, name: "EPMD", category: messaging }
+  "4443": { service: https-alt-2, name: "HTTPS-Alt-2", category: web }
+  "4444": { service: metasploit, name: "Metasploit/Kafka", category: security }
+  "4567": { service: unknown-4567, name: "Service-4567", category: other }
+  "4786": { service: cisco-smart-install, name: "Cisco-Smart-Install", category: network }
+  "4840": { service: opc-ua, name: "OPC-UA", category: iot }
+  "5000": { service: docker-registry, name: "Docker-Registry", category: devops }
+  "50000": { service: sap, name: "SAP", category: other }
+  "50070": { service: hdfs-namenode, name: "HDFS-NameNode", category: devops }
+  "50075": { service: hdfs-datanode, name: "HDFS-DataNode", category: web }
+  "50090": { service: hdfs-secondary-namenode, name: "HDFS-SecondaryNameNode", category: web }
+  "5601": { service: kibana, name: "Kibana", category: monitor }
+  "5631": { service: pcanywhere-data, name: "pcAnywhere-Data", category: remote-access }
+  "5632": { service: pcanywhere-status, name: "pcAnywhere-Status", category: remote-access }
+  "5683": { service: coap, name: "CoAP", category: iot }
+  "61616": { service: activemq, name: "ActiveMQ", category: messaging }
+  "6443": { service: kubernetes-api, name: "Kubernetes-API", category: devops }
+  "6666": { service: irc, name: "IRC-6666", category: messaging }
+  "6667": { service: irc, name: "IRC", category: messaging }
+  "7001": { service: weblogic, name: "WebLogic", category: web }
+  "7070": { service: realserver, name: "RealServer", category: other }
+  "7443": { service: https-alt-7443, name: "HTTPS-Alt-7443", category: web }
+  "8009": { service: ajp13, name: "AJP13", category: web }
+  "8030": { service: yarn-rm-scheduler, name: "YARN-RM-Scheduler", category: devops }
+  "8042": { service: yarn-nm-web, name: "YARN-NodeManager-Web", category: devops }
+  "8086": { service: influxdb, name: "InfluxDB", category: database }
+  "8088": { service: yarn-rm-web, name: "YARN-ResourceManager-Web", category: web }
+  "8161": { service: activemq-web, name: "ActiveMQ-Web", category: messaging }
+  "8181": { service: http-8181, name: "HTTP-8181", category: web }
+  "8222": { service: http-8222, name: "HTTP-8222", category: web }
+  "8291": { service: routeros-api, name: "RouterOS-API", category: network }
+  "8333": { service: bitcoin, name: "Bitcoin", category: other }
+  "8500": { service: consul, name: "Consul", category: devops }
+  "8545": { service: ethereum-jsonrpc, name: "Ethereum-JSON-RPC", category: other }
+  "9001": { service: supervisord, name: "Supervisord", category: devops }
+  "9083": { service: hive-metastore, name: "Hive-Metastore", category: database }
+  "9090": { service: prometheus, name: "Prometheus", category: monitor }
+  "9091": { service: pushgateway, name: "Prometheus-Pushgateway", category: monitor }
+  "9092": { service: kafka, name: "Kafka", category: messaging }
+  "9100": { service: node-exporter, name: "Node-Exporter", category: monitor }
+  "9200": { service: elasticsearch, name: "Elasticsearch", category: database }
+  "9300": { service: elasticsearch-cluster, name: "Elasticsearch-Cluster", category: database }
+  "9418": { service: git, name: "Git", category: devops }
+  "9443": { service: https-9443, name: "HTTPS-9443", category: web }
+  "9870": { service: hdfs-namenode3, name: "HDFS-NameNode-3", category: web }
+  "9999": { service: http-9999, name: "HTTP-9999", category: web }
+  "10050": { service: zabbix-agent, name: "Zabbix-Agent", category: monitor }
+  "10051": { service: zabbix-trapper, name: "Zabbix-Trapper", category: monitor }
+  "10250": { service: kubelet, name: "Kubelet", category: devops }
+  "10255": { service: kubelet-readonly, name: "Kubelet-Readonly", category: devops }
+  "11211": { service: memcached, name: "Memcached", category: database }
+  "11212": { service: memcached-alt, name: "Memcached-Alt", category: database }
+  "16010": { service: hbase-master, name: "HBase-Master", category: devops }
+  "18080": { service: spark-history, name: "Spark-History", category: web }
+  "19888": { service: jobhistory, name: "MapReduce-JobHistory", category: web }
+
+web_ports:
+  - 3000
+  - 4040
+  - 4443
+  - 5000
+  - 8042
+  - 8086
+  - 8088
+  - 8161
+  - 8500
+  - 9001
+  - 9091
+  - 9443
+  - 9870
+  - 9999
+  - 10250
+  - 15672
+  - 16010
+  - 18080
+  - 19888
+  - 50070
+  - 50075
+  - 50090
+
+# 补充到默认扫描集的高价值端口（加载器会与 ports.yaml 合并去重）
+common_ports: [135, 2379, 4040, 4443, 4786, 4840, 8222, 9443, 9999, 10050, 10051, 10255]

@@ -1,0 +1,194 @@
+# 产品图标库
+#
+# 作用：漏洞/资产清单里，同一个产品「有的服务有图标、有的没有」很难看 —— 因为图标
+# 是扫描时从目标站点 http://ip:port/favicon.ico 抓的，抓不到就没有。这份映射把
+# 「识别到的产品名」关联到一张本地图标（厂商官网 favicon），抓不到时兜底显示。
+#
+# 图标文件：web/static/product-icons/<slug>.<ico|png>，随镜像分发，内网无需联网
+# 图标来源：厂商官网（见 tools/fetch_product_icons.py 里的 CATALOG）
+# 刷新图标：python tools/fetch_product_icons.py --force
+#
+# match：识别到的产品名（php/list_assets 里的 product 字段），小写后整串精确匹配。
+#        多个叫法都写进来；带版本的写法不需要（版本是独立字段）。
+# fallback：本产品自己的图标缺失时，退回用哪个 slug 的图标（可省略）。
+products:
+  # --- Web 服务器 ---
+  - slug: nginx
+    label: nginx
+    match: [nginx, nginx proxy manager]
+  - slug: apache
+    label: Apache HTTP Server
+    match: [apache http server, apache, apache shiro, apache apisix, apache guacamole,
+            apache skywalking, apache activemq, apache kafka, apache zookeeper, solr admin,
+            dubbo admin]
+  - slug: httpd
+    label: Apache httpd
+    match: [apache httpd]
+  - slug: openresty
+    label: OpenResty
+    match: [openresty]
+  - slug: lighttpd
+    label: lighttpd
+    match: [lighttpd]
+  - slug: caddy
+    label: Caddy
+    match: [caddy]
+  - slug: tomcat
+    label: Apache Tomcat
+    match: [apache tomcat, tomcat manager app]
+  # --- 中间件 / 应用服务器 ---
+  - slug: jetty
+    label: Jetty
+    match: [jetty]
+  - slug: wildfly
+    label: JBoss / WildFly
+    match: [jboss/wildfly, jboss, wildfly]
+  - slug: spring
+    label: Spring
+    match: [spring boot, spring boot actuator, spring cloud gateway, spring]
+  - slug: oracle
+    label: Oracle
+    match: [weblogic, websphere, oracle tns, oracle tns listener, oracle]
+  # --- 数据库 / 缓存 ---
+  - slug: mysql
+    label: MySQL
+    match: [mysql, mysql x, mariadb, percona server]
+  - slug: postgresql
+    label: PostgreSQL
+    match: [postgresql]
+  - slug: redis
+    label: Redis
+    match: [redis, redis sentinel, redisinsight]
+  - slug: elastic
+    label: Elastic
+    match: [elasticsearch, kibana, kibana 登录页, logstash, elastic hq]
+  - slug: minio
+    label: MinIO
+    match: [minio]
+  - slug: rabbitmq
+    label: RabbitMQ
+    match: [rabbitmq, rabbitmq management, rabbitmq management console]
+  # --- 系统 / 远程访问 ---
+  - slug: openssh
+    label: OpenSSH
+    match: [openssh]
+  - slug: vnc
+    label: VNC
+    match: [vnc, vnc/rfb, novnc]
+  - slug: microsoft
+    label: Microsoft
+    match: [microsoft rdp, remote desktop protocol, smb, smbv1, server message block,
+            iis, microsoft iis, asp.net, sharepoint, exchange owa, ad fs, sql server]
+  - slug: samba
+    label: Samba
+    match: [samba]
+  # --- 运维 / 发布 ---
+  - slug: jenkins
+    label: Jenkins
+    match: [jenkins, jenkins blue ocean]
+  - slug: gitlab
+    label: GitLab
+    match: [gitlab]
+  - slug: gitea
+    label: Gitea
+    match: [gitea]
+  - slug: harbor
+    label: Harbor
+    match: [harbor]
+  - slug: sonarqube
+    label: SonarQube
+    match: [sonarqube]
+  - slug: jumpserver
+    label: JumpServer
+    match: [jumpserver 堡垒机, jumpserver]
+  - slug: kubernetes
+    label: Kubernetes
+    match: [kubernetes, kubernetes dashboard, kubelet]
+  - slug: grafana
+    label: Grafana
+    match: [grafana]
+  - slug: prometheus
+    label: Prometheus
+    match: [prometheus, prometheus alertmanager]
+  - slug: zabbix
+    label: Zabbix
+    match: [zabbix]
+  - slug: jira
+    label: Jira
+    match: [jira]
+  - slug: confluence
+    label: Confluence
+    match: [confluence]
+  # --- 运行时 / 框架 ---
+  - slug: python
+    label: Python
+    match: [python, gunicorn, uvicorn, tornado]
+  - slug: django
+    label: Django
+    match: [django]
+  - slug: flask
+    label: Flask
+    match: [flask]
+  - slug: fastapi
+    label: FastAPI
+    match: [fastapi]
+  - slug: nodejs
+    label: Node.js
+    match: [node.js, express, nodejs]
+  - slug: php
+    label: PHP
+    match: [php, thinkphp, laravel, yii, phpmyadmin, adminer, phpldapadmin, phppgadmin]
+  # --- CMS ---
+  - slug: wordpress
+    label: WordPress
+    match: [wordpress]
+  - slug: joomla
+    label: Joomla
+    match: [joomla]
+  - slug: drupal
+    label: Drupal
+    match: [drupal]
+  - slug: dedecms
+    label: 织梦 DedeCMS
+    match: [织梦dedecms, dedecms]
+  # --- 网络 / 安全设备 ---
+  - slug: h3c
+    label: H3C
+    match: [h3c]
+  - slug: ruijie
+    label: 锐捷
+    match: [锐捷, ruijie]
+  - slug: tplink
+    label: TP-Link
+    match: [tp-link, tp-link 网络摄像头, tplink]
+  - slug: hikvision
+    label: 海康威视
+    match: [海康威视 hikvision, hikvision]
+  - slug: dahua
+    label: 大华
+    match: [大华 dahua, dahua]
+  - slug: dlink
+    label: D-Link
+    match: [d-link, dlink]
+  - slug: fortinet
+    label: Fortinet
+    match: [fortinet, fortigate]
+  - slug: sangfor
+    label: 深信服
+    match: [深信服, 深信服 ssl vpn / edr]
+  - slug: cisco
+    label: Cisco
+    match: [cisco, cisco ios]
+  - slug: huawei
+    label: 华为
+    match: [华为]
+  # --- 国产生态 ---
+  - slug: weaver
+    label: 泛微
+    match: [泛微e-cology, 泛微e-office, 泛微]
+  - slug: synology
+    label: 群晖 Synology
+    match: [群晖synology, 群晖 synology, 群晖, synology, diskstation]
+  - slug: filezilla
+    label: FileZilla Server
+    match: [filezilla server, filezilla]

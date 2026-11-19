@@ -1,0 +1,103 @@
+# AssetLens 配置
+server:
+  host: "0.0.0.0"
+  port: 8766
+  # HTTPS：开启后同一个端口直接以 https 提供服务（自签证书，首次启动自动生成）
+  ssl:
+    enabled: false
+    # 证书与私钥路径，相对项目根目录；放在 data/ 下就随数据卷一起持久化
+    certfile: "data/certs/assetlens.crt"
+    keyfile: "data/certs/assetlens.key"
+    # 有效期（天），浏览器对自签证书的期限容忍度足够
+    days: 825
+    # 额外写进 SAN 的地址：用 IP / 域名访问时填这里，避免「证书名称不匹配」
+    # 本机主机名和 IP 会自动带上，这里只补别的（例如 NAT 后的对外地址）
+    extra_hosts: []
+
+scan:
+  # 默认端口集: profiles.yaml 里的预设 id（common/web/enterprise/audit/full）或自定义 "22,80,443"
+  default_profile: "common"
+  # 单次扫描探测总数上限（主机数 × 端口数），防止误选全端口 + 大网段打爆内网
+  max_probes: 2000000
+  # 并发连接数（<500 IP 建议 200-400，别把内网交换机打爆）
+  concurrency: 250
+  connect_timeout: 1.0
+  banner_timeout: 2.0
+  http_timeout: 3.0
+  # 是否对每个端口抓 Banner / HTTP 指纹
+  banner_grab: true
+  http_fingerprint: true
+  # 单目标扫描间隔（秒），0 表示不限速
+  per_host_delay: 0
+
+fingerprints:
+  dir: "fingerprints"
+
+# 变更对比 / 漂移检测
+drift:
+  # 连续 N 轮扫描（且该 IP 与端口都在扫描范围内）都没探测到，才标记为离线。
+  # 只在「范围包含」时才算未命中，避免缩小范围扫描把资产误判成消失。
+  offline_after: 2
+
+# 版本 -> CVE 情报关联（只查公开情报，不对目标做任何验证）
+cve:
+  enabled: true
+  # NVD API key（免费申请，能把限速从 5 次/30 秒提到 50 次/30 秒）
+  nvd_api_key: ""
+  # 两次 NVD 请求之间的最小间隔（秒）；留空则按是否有 API key 自动取 6.5 / 0.8
+  request_interval: 0
+  # 同一个 CPE 的漏洞结果缓存时长（小时），重复自查不会再占配额
+  cache_hours: 24
+  # CPE 解析结果缓存（天）：产品与 vendor 的对应关系基本不变
+  cpe_cache_days: 30
+  # CISA KEV 目录缓存（天）
+  kev_cache_days: 7
+  # 低于该等级的结论不入库：critical|high|medium|low
+  min_severity: "low"
+  # 出网代理，例如 http://192.168.1.1:7890；留空则读取 HTTPS_PROXY 环境变量
+  proxy: ""
+  timeout: 60
+  # 多源情报富化：在 NVD 结论之上叠加 GHSA / OSV / 公开利用线索（不改主结论）
+  enrichment:
+    # 单轮最多富化多少个 CVE（GitHub 匿名 60 次/小时，别设太大）
+    max_cves: 100
+    github_advisory:
+      enabled: true
+      # 可选：填 GitHub token 把限额从 60/h 提到 5000/h
+      token: ""
+      cache_days: 30
+    osv:
+      enabled: true
+      cache_days: 30
+    # ExploitDB/PoC 线索来自 NVD references 的 Exploit 标签，无需开关、零额外请求
+
+# 消息推送：渠道与规则在页面「消息推送」里增删改，这里只放邮件渠道的 SMTP 连接参数
+# 群机器人/Webhook 的 URL 与 secret 存在数据库，不写进配置文件
+notify:
+  smtp:
+    host: ""          # SMTP 服务器；留空则邮件渠道不可用，可用 ASSETLENS_SMTP_HOST 覆盖
+    port: 25
+    username: ""
+    password: ""      # 建议用环境变量 ASSETLENS_SMTP_PASSWORD 注入
+    from: ""
+    starttls: true
+
+# 定时扫描 / 扫描模板（计划存在数据库里，页面「定时任务」增删改）
+schedule:
+  # 关闭后调度器不再触发任何计划（已有计划与排期保留）
+  enabled: true
+  # 调度器检查间隔（秒），5-300
+  tick_seconds: 20
+  # 停机/重启后，错过执行时间多久以内还补跑（分钟）；0 表示错过就跳过等下一轮
+  catch_up_minutes: 60
+  # 新建计划时「扫描完成后自动关联 CVE」的默认勾选状态
+  auto_cve: false
+
+database:
+  path: "data/assets.db"
+
+# 账号与权限（账号存在数据库里，页面「用户管理」增删改）
+auth:
+  # 登录只支持用户名 + 口令（早期版本的共享访问令牌入口已移除）
+  # 登录会话有效期（小时），到期需重新登录
+  session_hours: 12
