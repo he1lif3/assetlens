@@ -59,7 +59,9 @@ def _squash(name: str) -> str:
 
 # 自动映射表的规则版本：resolve_cpe 的打分逻辑一改就 +1，
 # 旧的 cpe_map.auto.yaml 会被判为过期并重新生成，避免把旧误判一直固化下去。
-AUTO_RULE_VERSION = 2
+# 同一个版本号也进 CPE 结果缓存的 key：否则旧规则缓存下来的候选（如旧规则给
+# docmosis:tornado 打 100 分）会在 cpe_ttl 内被继续复用，规则改了等于没改。
+AUTO_RULE_VERSION = 3
 AUTO_MAP_NAME = "cpe_map.auto.yaml"
 
 
@@ -510,7 +512,12 @@ class CveIntel:
             # 手工表 = exact；自动表 = auto（推断过、但没经人工确认）
             return variants, ("exact" if src == "manual" else "auto")
 
-        key = f"cpe:{norm_product(product)}"
+        if not norm_product(product):
+            # 「路由器管理页」这类纯中文/符号的识别结果，归一化后是空串：
+            # 既没有产品身份，也没法拿去搜 NVD，跳过且不占未映射清单。
+            return [], "none"
+
+        key = f"cpe:v{AUTO_RULE_VERSION}:{norm_product(product)}"
         cached = self.db.cache_get(key, "cpe", self.cpe_ttl)
         if cached is not None:
             hit = cached.get("variants", [])

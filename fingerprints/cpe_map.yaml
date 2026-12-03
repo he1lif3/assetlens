@@ -15,7 +15,23 @@
 products:
   nginx: ["f5:nginx", "f5:nginx_open_source", "nginx:nginx", "igor_sysoev:nginx"]
   apache httpd: ["apache:http_server"]
+  # 指纹库里同一个东西有两个产品名：services.yaml 叫 "Apache httpd"，
+  # http.yaml 的 HTTP 指纹叫 "Apache HTTP Server"。只写前一个，靠 HTTP 指纹
+  # 识别出来的资产会整批漏掉 CVE（线上实测 40 台）。
+  apache http server: ["apache:http_server"]
+  apache shiro: ["apache:shiro"]
+  openresty: ["openresty:openresty"]
+  spring boot: ["vmware:spring_boot", "pivotal_software:spring_boot"]
+  tornado: ["tornadoweb:tornado"]
+  synology: ["synology:diskstation_manager"]
+  e-cology: ["weaver:e-cology"]
+  # 只有厂商没有具体型号/产品的识别结果：挂不到确定的 CPE 上，明确不关联，
+  # 免得自动推断随便挑一个型号造出一堆假结论。
+  d-link: []
+  citrix: []
+  wiki: []
   microsoft iis: ["microsoft:internet_information_services"]
+  iis: ["microsoft:internet_information_services"]
   apache tomcat: ["apache:tomcat"]
   jetty: ["eclipse:jetty"]
   undertow: ["redhat:undertow"]
