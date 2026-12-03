@@ -883,6 +883,30 @@ def _cve_cfg() -> dict:
     return dict(CONFIG.get("cve") or {})
 
 
+# 未映射产品清单：刷新时落盘，页面随时可读（不依赖内存里的上一轮结果）
+CPE_UNMAPPED_FILE = DB.path.parent / "cpe_unmapped.json"
+
+
+def _save_unmapped(items: list[dict]) -> None:
+    try:
+        CPE_UNMAPPED_FILE.write_text(json.dumps({
+            "generated_at": datetime.now().isoformat(timespec="seconds"),
+            "items": items,
+        }, ensure_ascii=False, indent=1), encoding="utf-8")
+    except OSError:
+        pass
+
+
+def _load_unmapped() -> dict:
+    try:
+        data = json.loads(CPE_UNMAPPED_FILE.read_text(encoding="utf-8"))
+        if isinstance(data, dict):
+            return data
+    except (OSError, ValueError):
+        pass
+    return {"generated_at": None, "items": []}
+
+
 @app.get("/api/cve/meta")
 async def cve_meta():
     cfg = _cve_cfg()
@@ -895,6 +919,7 @@ async def cve_meta():
         "kev": DB.kev_meta(),
         "cache": DB.cache_stats(),
         "summary": DB.findings_summary(),
+        "unmapped": _load_unmapped(),
         "enrichment": {
             "github": bool((enrich.get("github_advisory") or {}).get("enabled", True)),
             "osv": bool((enrich.get("osv") or {}).get("enabled", True)),
@@ -939,6 +964,9 @@ def _launch_cve_refresh(on_done=None, trigger: str = "manual") -> bool:
             if not result.get("ok"):
                 CVE_TASK["progress"] = {"stage": "error", "pct": 0,
                                         "message": result.get("message", "关联失败")}
+            else:
+                # 未映射产品落盘，页面上随时能看到「哪些产品还没接上情报」
+                _save_unmapped(result.get("unmapped") or [])
         except Exception as exc:                      # noqa: BLE001
             CVE_TASK["last"] = {"ok": False, "message": str(exc)}
             CVE_TASK["progress"] = {"stage": "error", "pct": 0, "message": str(exc)}

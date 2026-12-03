@@ -16,3 +16,6 @@ venv/
 *.log
 .DS_Store
 .workbuddy/
+
+# 运行时自动生成的 CPE 映射（由刷新流程写入，随环境变化，不进仓库）
+fingerprints/cpe_map.auto.yaml

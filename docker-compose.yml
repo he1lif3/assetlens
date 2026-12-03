@@ -11,6 +11,8 @@ services:
       - "8766:8766"
     environment:
       # 首次启动若库里没有账号，可用它直接种一个管理员（建完即可清空这两行）
+      # ⚠️ 口令留空则不创建账号，平台会进入免登录模式，任何人访问都是 admin。
+      #    是否已生效看 GET /api/meta 的 auth.mode：none=免登录，users=正常
       ASSETLENS_ADMIN_USER: "${ASSETLENS_ADMIN_USER:-}"
       ASSETLENS_ADMIN_PASSWORD: "${ASSETLENS_ADMIN_PASSWORD:-}"
       # HTTPS：1 = 同一个端口以 https 提供服务，自签证书首次启动自动生成

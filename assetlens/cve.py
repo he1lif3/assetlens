@@ -52,6 +52,17 @@ def norm_product(name: str) -> str:
     return re.sub(r"_+", "_", re.sub(r"[^a-z0-9]+", "_", (name or "").lower())).strip("_")
 
 
+def _squash(name: str) -> str:
+    """去掉所有分隔符：'django_project' 与 'djangoproject' 视为同一个。"""
+    return re.sub(r"[^a-z0-9]", "", (name or "").lower())
+
+
+# 自动映射表的规则版本：resolve_cpe 的打分逻辑一改就 +1，
+# 旧的 cpe_map.auto.yaml 会被判为过期并重新生成，避免把旧误判一直固化下去。
+AUTO_RULE_VERSION = 2
+AUTO_MAP_NAME = "cpe_map.auto.yaml"
+
+
 def parse_version(v: str) -> tuple:
     """把版本号拆成可比较的 token 序列。
 
@@ -405,7 +416,12 @@ class CveIntel:
         except (TypeError, ValueError):
             self.kev_ttl = 168.0
         self.min_severity = str(cfg.get("min_severity") or "low").lower()
-        self.mapping = self._load_mapping(mapping_path)
+        self.mapping_path = Path(mapping_path) if mapping_path else None
+        self.mapping, self.mapping_src = self._load_mapping(self.mapping_path)
+        # 本次刷新新推断出的自动映射（刷新结束写进 cpe_map.auto.yaml）
+        self.auto_new: dict[str, list[str]] = {}
+        # 没能确定映射的产品：产品名 -> {reason, candidates}，用于前端显形
+        self.unmapped: dict[str, dict] = {}
         # 新 CVE 补漏开关（NVD CPE 回填有滞后，用 keywordSearch + CNA 区间抢时效）
         new_cfg = dict(cfg.get("new_cve") or {})
         self.new_enabled = bool(new_cfg.get("enabled", True))
@@ -423,7 +439,7 @@ class CveIntel:
             self.cna_ttl = 24.0 * 30
 
     @staticmethod
-    def _load_mapping(path: Path | None) -> dict[str, list[str]]:
+    def _read_map_file(path: Path | None) -> dict[str, list[str]]:
         if not path or not Path(path).exists():
             return {}
         try:
@@ -439,29 +455,71 @@ class CveIntel:
             out[name] = [str(v) for v in (val or []) if ":" in str(v)]
         return out
 
+    @classmethod
+    def _load_mapping(cls, path: Path | None
+                      ) -> tuple[dict[str, list[str]], dict[str, str]]:
+        """加载映射：手工表 cpe_map.yaml 优先，自动表 cpe_map.auto.yaml 兜底。
+
+        自动表由上一轮刷新根据 NVD CPE 搜索结果生成，带 rule_version；
+        打分规则升级（AUTO_RULE_VERSION +1）后旧表自动失效，重新生成，
+        避免把旧的误判一直固化下去。
+
+        返回 (映射, 来源)，来源取值 manual / auto，供 resolve_cpe 区分可信度。
+        """
+        if not path:
+            return {}, {}
+        manual = cls._read_map_file(path)
+        auto: dict[str, list[str]] = {}
+        auto_path = Path(path).with_name(AUTO_MAP_NAME)
+        if auto_path.exists():
+            try:
+                meta = yaml.safe_load(auto_path.read_text(encoding="utf-8")) or {}
+            except (yaml.YAMLError, OSError):
+                meta = {}
+            try:
+                fresh = int(meta.get("rule_version") or 0) == AUTO_RULE_VERSION
+            except (TypeError, ValueError):
+                fresh = False
+            if fresh:
+                auto = cls._read_map_file(auto_path)
+        merged = dict(auto)
+        merged.update(manual)          # 手工表覆盖自动表，人工判断优先
+        src = {k: ("manual" if k in manual else "auto") for k in merged}
+        return merged, src
+
     # ----- CPE 解析 -----
 
-    def _mapped(self, product: str) -> list[str] | None:
-        """命中映射表返回候选（可能为空列表=明确不关联），未命中返回 None。"""
+    def _mapped(self, product: str) -> tuple[list[str], str] | None:
+        """命中映射表返回 (候选, 来源)。候选为空列表表示「明确不关联」。"""
         n = norm_product(product)
         if not n:
             return None
-        if n in self.mapping:
-            return self.mapping[n]
-        candidates = [k for k in self.mapping if k and (n.startswith(k + "_") or k in n)]
-        if candidates:
-            return self.mapping[max(candidates, key=len)]
-        return None
+        key: str | None = n if n in self.mapping else None
+        if key is None:
+            candidates = [k for k in self.mapping if k and (n.startswith(k + "_") or k in n)]
+            if candidates:
+                key = max(candidates, key=len)
+        if key is None:
+            return None
+        return self.mapping[key], self.mapping_src.get(key, "manual")
 
     async def resolve_cpe(self, product: str) -> tuple[list[str], str]:
         mapped = self._mapped(product)
         if mapped is not None:
-            return mapped, "exact"
+            variants, src = mapped
+            # 手工表 = exact；自动表 = auto（推断过、但没经人工确认）
+            return variants, ("exact" if src == "manual" else "auto")
 
         key = f"cpe:{norm_product(product)}"
         cached = self.db.cache_get(key, "cpe", self.cpe_ttl)
         if cached is not None:
-            return cached.get("variants", []), cached.get("confidence", "fuzzy")
+            hit = cached.get("variants", [])
+            if hit:
+                self.auto_new[norm_product(product)] = hit
+            else:
+                self.unmapped.setdefault(product, {
+                    "reason": "no-confident-cpe-match", "candidates": []})
+            return hit, cached.get("confidence", "fuzzy")
 
         data = await self.client.cpe_search(product)
         counts: dict[str, int] = {}
@@ -477,6 +535,27 @@ class CveIntel:
 
         n = norm_product(product)
         n_tokens = set(n.split("_"))
+        n_squash = _squash(n)
+
+        def vendor_trusted(vendor: str) -> bool:
+            """vendor 是否与产品名同源。
+
+            只看 product 名不够：NVD 里 'gofiber:django' 的 product 就叫 django，
+            但那是 Go 的 Fiber 中间件，跟 Python Django 毫无关系。所以必须再校验
+            vendor——要么是产品名本身/项目名（djangoproject、django_project），
+            要么是产品名的前缀（elastic 之于 elasticsearch），要么词元有交集。
+            """
+            v_squash = _squash(vendor)
+            if not v_squash:
+                return False
+            if v_squash in (n_squash, n_squash + "project", n_squash + "software",
+                            n_squash + "foundation", "the" + n_squash + "project"):
+                return True
+            if len(v_squash) >= 4 and (n_squash.startswith(v_squash)
+                                       or v_squash.startswith(n_squash)):
+                return True
+            v_tokens = {t for t in re.split(r"[-_]", vendor.lower()) if t}
+            return bool(v_tokens & n_tokens)
 
         def score(variant: str) -> int:
             """按「整词」判断相似度。
@@ -487,8 +566,17 @@ class CveIntel:
             vendor, _, prod = variant.partition(":")
             p_tokens = prod.split("_")
             if prod == n:
-                return 100
-            if prod.startswith(n + "_") or n.startswith(prod + "_"):
+                # 产品名完全一致但 vendor 对不上：60 分，被 80 的门槛挡掉。
+                # 这类「同名不同物」正是误报的主要来源，宁可漏也不认。
+                return 100 if vendor_trusted(vendor) else 60
+            if prod.startswith(n + "_"):
+                # 厂商名恰好就是产品名（nats:nats_server）＝同厂商的官方子产品，认；
+                # 厂商是第三方（django-cms:django_cms、micropyramid:django_crm）
+                # ＝生态包，降级到 70 被门槛挡掉，避免把 CMS/CRM 的漏洞算到框架头上。
+                if _squash(vendor) == n_squash:
+                    return 80
+                return 70 if vendor_trusted(vendor) else 50
+            if n.startswith(prod + "_"):
                 return 80
             s = 20 * len(n_tokens & set(p_tokens))
             if vendor in n_tokens:
@@ -502,7 +590,48 @@ class CveIntel:
         if variants:
             self.db.cache_put(key, "cpe", {"variants": variants, "confidence": confidence,
                                            "seen": list(counts)[:50]})
+            # 记下来，刷新结束写进自动映射表，下次就不用再猜
+            self.auto_new[n] = variants
+        else:
+            # 认不出来就显形：把 top 候选一起带出去，人工一眼能判断该不该认
+            self.unmapped[product] = {
+                "reason": "no-confident-cpe-match",
+                "candidates": [[v, score(v), counts[v]] for v in ranked[:3]],
+            }
         return variants, confidence
+
+    def write_auto_map(self) -> int:
+        """把本次刷新推断出的映射合并写入 cpe_map.auto.yaml。
+
+        只写自动表，绝不碰手工表；手工表里已有的 key 直接跳过（人工判断优先）。
+        返回写入后的自动映射条数。
+        """
+        if not self.mapping_path or not self.auto_new:
+            return 0
+        auto_path = self.mapping_path.with_name(AUTO_MAP_NAME)
+        existing = self._read_map_file(auto_path) if auto_path.exists() else {}
+        merged = dict(existing)
+        merged.update(self.auto_new)
+        # 手工表里有的一律不落进自动表，避免两份数据打架
+        for k in [k for k in merged if self.mapping_src.get(k) == "manual"]:
+            merged.pop(k, None)
+        merged = {k: v for k, v in merged.items() if v}
+        lines = [
+            "# 自动生成的 CPE 映射（AssetLens 刷新时写入，请勿手工编辑）",
+            "# 手工映射请写 cpe_map.yaml——那里优先级更高，会覆盖本文件的同名条目。",
+            f"# rule_version 与打分逻辑绑定：代码升级后本文件自动失效并重新生成。",
+            f'generated_at: "{datetime.now(timezone.utc).isoformat(timespec="seconds")}"',
+            f"rule_version: {AUTO_RULE_VERSION}",
+            "products:",
+        ]
+        for k in sorted(merged):
+            vals = ", ".join(json.dumps(v) for v in merged[k])
+            lines.append(f"  {k}: [{vals}]")
+        try:
+            auto_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        except OSError:
+            return 0
+        return len(merged)
 
     # ----- 漏洞拉取 -----
 
@@ -1061,6 +1190,10 @@ async def refresh(db, cfg: dict | None = None, mapping_path: Path | None = None,
         # ExploitDB 命中数（从 NVD references 带出，无需额外请求）
         enrich_stats["exploit"] = sum(1 for f in findings if f.get("exploit_ref"))
 
+        # 把本轮推断出的映射固化到自动表：下次刷新直接命中，不再消耗 NVD 请求
+        auto_count = intel.write_auto_map()
+        unmapped = [{"product": k, **v} for k, v in intel.unmapped.items()]
+
         summary = db.findings_summary()
         emit(100, f"关联完成：{summary['cves']} 个 CVE 命中 {summary['assets']} 个服务",
              stage="done")
@@ -1074,6 +1207,8 @@ async def refresh(db, cfg: dict | None = None, mapping_path: Path | None = None,
             "new_cve_hits": new_hits,
             "nvd_requests": intel.client.requests,
             "enrichment": enrich_stats,
+            "auto_mapped": auto_count,
+            "unmapped": unmapped,
             **summary,
         }
     finally:

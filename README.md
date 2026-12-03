@@ -277,6 +277,33 @@ CSV 导出会带上 `tls_issuer` / `tls_not_after` / `tls_days_left`，可以批
 >
 > 富化是"锦上添花"：GitHub 匿名限额 60 次/小时，所以 `cve.enrichment.max_cves` 默认只富化前 100 个 CVE，且结果缓存 30 天；配了 `github_advisory.token` 可提到 5000 次/小时。某源失败只记进"失败提示"，不影响主结论。
 
+### 产品名 → CPE：三层映射，不再靠"记得手工补"
+
+NVD 的 CPE 命名极不统一，同一个产品可能散在多个命名空间：nginx 有 `f5:nginx`、`f5:nginx_open_source`、`nginx:nginx`、`igor_sysoev:nginx` 四个，且 `f5:nginx` 与 `f5:nginx_open_source` **互不相交**——只查前者会整条漏掉只挂在后者的新 CVE。而 vendor 与产品名经常毫无字面关系（`hashicorp:vault`、`ibm:websphere_mq`）。
+
+早期做法是一张手工白名单 `fingerprints/cpe_map.yaml`，问题在于**加指纹和加映射是两件事**，没人会记得同步，于是每加一个产品就欠一笔债，直到某个 CVE 突然消失才被发现。现在改成三层：
+
+| 层 | 文件 | 谁写 | 优先级 |
+|---|---|---|---|
+| 手工映射 | `fingerprints/cpe_map.yaml` | 人 | 最高，覆盖自动表 |
+| 自动映射 | `fingerprints/cpe_map.auto.yaml` | 刷新时自动生成 | 次之 |
+| 未映射清单 | `data/cpe_unmapped.json` | 刷新时自动生成 | 页面上展示，等你确认 |
+
+**自动表怎么来的**：映射表里没有的产品，用 NVD CPE 搜索取候选，按「产品名 + 厂商名」双重校验打分，只有 ≥80 分的才采用，并记进 `cpe_map.auto.yaml`，下一轮直接命中、不再消耗 NVD 请求。文件带 `rule_version`，打分逻辑升级后旧表自动失效重建，不会把历史误判一直固化。
+
+**为什么必须校验 vendor**：NVD 里 `gofiber:django` 的 product 就叫 `django`，但那是 Go 的 Fiber 中间件；`django-cms:django_cms`、`micropyramid:django_crm` 更是独立的 CMS/CRM。只看产品名的旧规则会把它们的漏洞全算到 Python Django 头上。现在的规则是：
+
+- 产品名完全一致 **且** vendor 与产品名同源（`djangoproject`、`django_project`、`elastic` 之于 `elasticsearch`）→ 100 分，采用
+- 产品名以产品名开头，且 vendor 恰好就是产品名（`nats:nats_server`）→ 80 分，采用
+- 产品名以产品名开头，但 vendor 是第三方（`django-cms:django_cms`）→ 70 分，不采用
+- 产品名一致但 vendor 无关（`gofiber:django`）→ 60 分，不采用
+
+宁可漏也不认：认错会往告警里塞别人的漏洞，比漏报更难排查。
+
+**看到未映射清单怎么办**：漏洞自查页会列出「N 个产品未能确定 CPE 映射」，每项带上 NVD 候选和命中条数。确认该认哪个后写进 `cpe_map.yaml` 即可永久生效；确认「不该关联」的（工业协议、纯信令）写空数组 `[]` 明确表态，之后不再提示。
+
+> 已知盲区：vendor 与产品名完全无关的产品（`hashicorp:vault`、`ibm:websphere_mq`）自动推断认不出来，必须人工写死——这类是 auto 表的天然边界，只能靠未映射清单暴露出来。
+
 ### 新 CVE 补漏：抢在 NVD 回填 CPE 之前
 
 刚披露的高危 CVE 常常「查不到」——不是情报源没有，而是 **NVD 已收录描述和评分，但 `configurations`（CPE 版本区间）还没回填**，分析员回填通常滞后数天。而主链路是按 CPE 查的，区间为空就匹配不到任何资产。
@@ -419,6 +446,12 @@ notify:
 | `operator` 运维 | 同上 | 发起扫描、跑 CVE、改指纹、管定时任务 | 日常做资产盘点的人 |
 | `admin` 管理员 | 同上 | 再加账号管理、清空资产 | 平台负责人 |
 
+**先说清楚：没有默认账号，也没有默认口令。** 代码里不存在任何硬编码的用户名或密码，首次管理员只能由你自己用环境变量种进去。
+
+> ⚠️ **首次部署必须设置 `ASSETLENS_ADMIN_PASSWORD`。**
+> 库里一个账号都没有时，系统判定为「单机免登录」模式：所有接口不再校验身份，访问者一律按 `admin` 处理。也就是说**忘了配这个变量，平台就是敞开的**，内网任何人打开地址都能直接改配置、清空数据、建账号。
+> 判断当前是不是这个状态：`GET /api/meta` 返回的 `auth.mode` 为 `none` 即免登录，为 `users` 才是正常需要登录（`auth.users` 是账号数）。
+
 **怎么开起来**
 
 1. 库里没有账号时，给容器两个环境变量直接种出第一个管理员：
@@ -431,6 +464,8 @@ notify:
    首次启动会自动种出这个管理员（只种一次，之后改这里不会覆盖已有账号）。
 
 2. 之后在「用户管理」里增删改账号。登录只支持**用户名 + 口令**，没有共享令牌或应急口令入口。
+
+   已经跑起来但当时漏配了这两个变量？补上后重启一次容器即可：种号只在「库里没有任何账号」时执行，已有账号不会被覆盖。注意数据卷 `assetlens-data` 一旦被删，账号也会跟着消失，下次启动需要重新种。
 
 3. 口令策略：至少 8 位、不能纯数字或纯字母、挡掉常见弱口令；哈希用 PBKDF2-HMAC-SHA256（24 万轮 + 随机盐），库里没有明文。
 
@@ -514,7 +549,7 @@ docker compose pull && docker compose up -d
 
 | 变量 | 作用 | 默认 |
 |---|---|---|
-| `ASSETLENS_ADMIN_USER` / `ASSETLENS_ADMIN_PASSWORD` | 首次启动种一个管理员（库里没有账号时生效） | `admin` / 空 |
+| `ASSETLENS_ADMIN_USER` / `ASSETLENS_ADMIN_PASSWORD` | 首次启动种一个管理员（库里没有账号时生效）。**口令留空则不创建，平台进入免登录模式（任何人都是 admin）** | `admin` / 空 |
 | `ASSETLENS_SSL` | `1` 时同一端口启用 HTTPS（自签，首次自动生成） | `0` |
 | `ASSETLENS_SSL_HOSTS` | 额外写进证书 SAN 的地址，逗号分隔（如 `192.168.1.10`） | 空 |
 | `ASSETLENS_SSL_CERT` / `ASSETLENS_SSL_KEY` | 证书 / 私钥路径（可用挂载进来的正式证书） | `data/certs/*` |

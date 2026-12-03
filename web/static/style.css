@@ -389,9 +389,20 @@ select.mini { width: auto; min-width: 178px; font-size: 12px; padding: 5px 8px; 
 .hint-box.warn { border-left-color: var(--orange); background: rgba(210,153,34,.08); color: #e3b341; }
 .hint-box code { background: var(--bg); padding: 1px 5px; border-radius: 3px; color: var(--text); }
 
+/* 未映射产品清单：让「哪些产品还没接上情报」始终可见，而不是静默跳过 */
+.unmapped-box {
+  border: 1px solid var(--border); border-left: 3px solid var(--orange); border-radius: 6px;
+  background: rgba(210,153,34,.06); padding: 10px 12px; font-size: 12px;
+  line-height: 1.65; color: var(--muted); margin-bottom: 14px;
+}
+.unmapped-box .unmapped-head { color: #e3b341; font-weight: 600; margin-bottom: 6px; }
+.unmapped-box .unmapped-list { margin: 0 0 6px; padding-left: 18px; }
+.unmapped-box .unmapped-list li { margin: 2px 0; word-break: break-word; }
+.unmapped-box .unmapped-list b { color: var(--text); font-weight: 600; }
+.unmapped-box code { background: var(--bg); padding: 1px 5px; border-radius: 3px; color: var(--text); }
+
 /* ---------- 漏洞自查 ---------- */
-.cve-actions { display: flex; align-items: center; gap: 10px; }
-.cve-progress { margin-bottom: 14px; }
+.cve-actions { display: flex; align-items: center; gap: 10px; }.cve-progress { margin-bottom: 14px; }
 .cve-cards { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-bottom: 14px; }
 .cve-cards .dstat { min-width: 0; }
 .cve-cards .dstat .n { font-size: 18px; }

@@ -1,7 +1,9 @@
 # 产品名 -> NVD CPE（vendor:product）映射
 #
 # 为什么需要手工维护：NVD 的 CPE 命名很不统一，同一个 nginx 分散在
-# f5:nginx / nginx:nginx / igor_sysoev:nginx 三个命名空间下，只查一个会漏掉大半。
+# f5:nginx / f5:nginx_open_source / nginx:nginx / igor_sysoev:nginx 四个命名空间下，
+# 只查一个会漏掉大半。注意 f5:nginx 与 f5:nginx_open_source 是两个互不相交的集合：
+# 新披露的开源版漏洞（如 CVE-2026-123007）只挂在后者，只查前者会整条漏掉。
 # 这里为 AssetLens 指纹库实际会输出的产品名给出确定映射，避免自动推断猜错。
 #
 # 规则：
@@ -11,7 +13,7 @@
 #   - 文件里没有的产品名会走 NVD keywordSearch 自动推断，结果标记为「推断」
 
 products:
-  nginx: ["f5:nginx", "nginx:nginx", "igor_sysoev:nginx"]
+  nginx: ["f5:nginx", "f5:nginx_open_source", "nginx:nginx", "igor_sysoev:nginx"]
   apache httpd: ["apache:http_server"]
   microsoft iis: ["microsoft:internet_information_services"]
   apache tomcat: ["apache:tomcat"]
@@ -90,6 +92,17 @@ products:
   node.js: ["nodejs:node.js"]
   express: ["expressjs:express"]
 
+  # Django：官方 CPE 是 djangoproject，另有一批历史数据挂在 django_project 下。
+  # 这个产品必须写死映射、不能靠自动推断——NVD 里 gofiber:django 的 product 也叫
+  # django（Go 的 Fiber 中间件），django-cms / django-crm 更是独立的 CMS/CRM，
+  # 自动推断会把它们的漏洞全算到 Django 头上。
+  django: ["djangoproject:django", "django_project:django"]
+
+  # vendor 与产品名无关的，自动推断认不出来（hashicorp 跟 vault 字面上没关系），
+  # 必须写死。这类是 auto 表的天然盲区，只能人工补。
+  ibm mq: ["ibm:websphere_mq"]
+  vault: ["hashicorp:vault"]
+
   # 以下产品明确不关联：协议本身没有「产品版本」语义，硬套 CPE 只会造误报
   server message block: []
   smb: []
@@ -120,3 +133,11 @@ products:
   mikrotik routeros: []
   ibm db2: []
   sybase ase: []
+
+  # 工业控制与实时信令协议：同样没有「产品版本」语义，NVD 里也没有对应的
+  # vendor:product 可关联。写空数组明确表态，避免每轮刷新都被当成未映射。
+  modbus: []
+  opc ua: []
+  rtsp: []
+  sip: []
+  siemens s7: []

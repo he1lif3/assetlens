@@ -1526,7 +1526,29 @@ async function loadCveMeta() {
     }
     $('cveInfo').textContent = `${key} · 情报源：${src} · KEV 库 ${m.kev.count} 条` +
       (m.summary.last_checked ? ` · 上次自查 ${m.summary.last_checked.replace('T', ' ')}` : '');
+    renderUnmapped(m.unmapped);
   } catch (e) { /* 忽略 */ }
+}
+
+// 未映射产品：不静默跳过，列出来让人确认（确认后写进 cpe_map.yaml 永久生效）
+function renderUnmapped(u) {
+  const box = $('cveUnmapped');
+  if (!box) return;
+  const items = (u && u.items) || [];
+  if (!items.length) { box.hidden = true; box.innerHTML = ''; return; }
+  const rows = items.slice(0, 12).map(it => {
+    const cand = (it.candidates || [])
+      .map(c => `${esc(c[0])} <span class="muted">(${c[1]}分/${c[2]}条)</span>`)
+      .join('、') || '<span class="muted">NVD 无候选</span>';
+    return `<li><b>${esc(it.product)}</b> — ${cand}</li>`;
+  }).join('');
+  box.hidden = false;
+  box.innerHTML =
+    `<div class="unmapped-head">${items.length} 个产品未能确定 CPE 映射，本轮已跳过情报关联` +
+    `<span class="muted small">${u.generated_at ? ' · ' + esc(u.generated_at.replace('T', ' ')) : ''}</span></div>` +
+    `<ul class="unmapped-list">${rows}</ul>` +
+    (items.length > 12 ? `<div class="muted small">另有 ${items.length - 12} 个未显示</div>` : '') +
+    `<div class="muted small">括号内是 NVD 候选与命中条数。确认后写进 <code>fingerprints/cpe_map.yaml</code> 即可永久生效。</div>`;
 }
 
 async function pollCve() {
